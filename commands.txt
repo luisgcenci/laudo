@@ -1,0 +1,3 @@
+aws sso login --profile laudo
+uv run --env-file .env --with boto3 python evals/run.py
+openspec init --tools claude

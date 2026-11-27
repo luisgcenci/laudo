@@ -1,0 +1,32 @@
+# Architecture decision records
+
+One file per decision. Read **Current setup** for what runs today; read an ADR for *why*.
+
+## Current setup
+
+<!-- Update this table in the same change as any ADR that changes it. -->
+
+| | value | ADR |
+|---|---|---|
+| Retrieval + generation | Bedrock KB `RetrieveAndGenerate` | [0001](0001-use-bedrock-knowledge-base-retrieve-and-generate.md) |
+| Generation model | Claude Haiku 4.5 (EU inference profile) | [0002](0002-use-claude-haiku-4-5-for-generation.md) |
+| Top-k (chunks retrieved) | 10 | [0003](0003-retrieve-10-chunks.md) |
+| Prompt version | v1 (text in ADR 0004) | [0004](0004-custom-portuguese-prompt-with-fixed-not-found-string.md) |
+| Vector store | Amazon S3 Vectors (eu-central-1, default KB index) | [0006](0006-use-s3-vectors-as-vector-store.md) |
+| Compute | nothing built yet; Kubernetes ruled out | [0005](0005-no-kubernetes.md) |
+
+## Rules
+
+1. Write an ADR only for a decision that is **hard to reverse** or where **options were compared** (e.g. a model swap backed by an eval run). Renames, refactors and bug fixes don't get one.
+2. Copy [0000-template.md](0000-template.md) to the next free number. Keep it short: about five lines of content.
+3. **Never edit an accepted ADR.** To change a decision, write a new ADR and set the old one's status to `superseded by NNNN`. That status line is the only edit allowed.
+4. In the same change, add the ADR to the list below and update **Current setup** if it changes.
+
+## Decisions
+
+- [0001. Use Bedrock Knowledge Base RetrieveAndGenerate](0001-use-bedrock-knowledge-base-retrieve-and-generate.md): accepted
+- [0002. Use Claude Haiku 4.5 for generation](0002-use-claude-haiku-4-5-for-generation.md): accepted
+- [0003. Retrieve 10 chunks per question](0003-retrieve-10-chunks.md): accepted
+- [0004. Custom Portuguese prompt with a fixed not-found string](0004-custom-portuguese-prompt-with-fixed-not-found-string.md): accepted
+- [0005. Do not use Kubernetes](0005-no-kubernetes.md): accepted
+- [0006. Use Amazon S3 Vectors as the vector store](0006-use-s3-vectors-as-vector-store.md): accepted

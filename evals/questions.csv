@@ -1,0 +1,7 @@
+id,question,expected_answer,expected_source
+1,Quais são as partes da ABNT NBR 15575?,"6 partes: requisitos gerais, estruturais, pisos, vedações verticais, coberturas, hidrossanitários",Unidade 1 p.1
+2,Por que os sistemas elétricos não têm requisitos de desempenho na NBR 15575?,Cobertos pelas normas baseadas na ABNT NBR 5410,Unidade 1 p.4
+3,Qual é a abertura máxima de fissura admitida nos componentes estruturais em qualquer situação?,"0,6 mm",Unidade 2 p.7
+4,Qual norma deve ser atendida para estruturas de concreto?,ABNT NBR 6118,Unidade 2 p.3
+5,"Qual é o pé-direito mínimo dos ambientes, e onde ele pode ser reduzido?","2,50 m; 2,30 m em vestíbulos, halls, corredores, instalações sanitárias e despensas; 2,30 m livre em 80% do teto com vigas/inclinados",Unidade 3 p.2
+6,Qual é o traço de concreto recomendado para fundações em estacas hélice contínua?,não encontrado nos seus arquivos,(trap)
