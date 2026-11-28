@@ -2,3 +2,9 @@ aws sso login --profile laudo-eval
 aws sso login --profile laudo-infra
 uv run --env-file .env --with boto3 python evals/run.py
 openspec init --tools claude
+
+terraform init
+terraform plan
+terraform apply
+
+aws_account_id=692221162391
