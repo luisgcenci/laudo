@@ -8,3 +8,5 @@ terraform plan
 terraform apply
 
 aws_account_id=692221162391
+
+aws cognito-idp initiate-auth

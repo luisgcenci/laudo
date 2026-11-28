@@ -2,6 +2,16 @@
 resource "aws_apigatewayv2_api" "laudo" {
   name          = "laudo"
   protocol_type = "HTTP"
+
+  # Lets the web page (laptop and CloudFront) read responses. Browsers block other origins.
+  cors_configuration {
+    allow_origins = [
+      "http://localhost:5173",
+      "https://${aws_cloudfront_distribution.web.domain_name}",
+    ]
+    allow_methods = ["POST"]
+    allow_headers = ["authorization", "content-type"]
+  }
 }
 
 # Checks the ID token from the laudo pool before any request reaches the Lambda.
