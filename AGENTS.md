@@ -4,7 +4,7 @@ Rules for coding agents (Claude Code reads this via CLAUDE.md) and for humans wo
 
 ## Work feature by feature (OpenSpec)
 
-- Every ask becomes an OpenSpec change first: `openspec/changes/<name>/` with `proposal.md` (Why, in the user's own words;
+- Every ask becomes an OpenSpec change first: `openspec/changes/<name>/` with `proposal.md` (Why, the problem in plain words;
   What Changes; what's out of scope), `tasks.md`, and delta specs under `specs/` for any behavior it adds or changes.
 - If anything is unclear, ask questions before writing the proposal.
 - If the ask needs prerequisites (AWS setup, CI, ...), make them separate changes and do them one at a time.
