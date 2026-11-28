@@ -21,7 +21,7 @@ $output_format_instructions$"""
 # Bedrock's own fallback when it finds nothing to answer from; the prompt can't change it.
 BEDROCK_FALLBACK = "Sorry, I am unable to assist you with this request."
 
-client = boto3.Session(profile_name="laudo").client("bedrock-agent-runtime")
+client = boto3.Session(profile_name="laudo-eval").client("bedrock-agent-runtime")
 
 os.makedirs("evals/results", exist_ok=True)
 out_path = f"evals/results/{datetime.now():%Y-%m-%d_%H%M%S}.csv"

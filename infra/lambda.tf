@@ -17,7 +17,7 @@ resource "aws_iam_role_policy" "ask" {
       {
         Effect   = "Allow"
         Action   = "bedrock:Retrieve"
-        Resource = "arn:aws:bedrock:eu-central-1:${local.account_id}:knowledge-base/${var.kb_id}"
+        Resource = aws_bedrockagent_knowledge_base.laudo.arn
       },
       {
         Effect   = "Allow"
@@ -55,7 +55,7 @@ resource "aws_lambda_function" "ask" {
   timeout          = 30
   environment {
     variables = {
-      LAUDO_KB_ID     = var.kb_id
+      LAUDO_KB_ID     = aws_bedrockagent_knowledge_base.laudo.id
       LAUDO_MODEL_ARN = var.model_arn
     }
   }

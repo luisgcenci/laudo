@@ -1,7 +1,7 @@
 # 0006. Use Amazon S3 Vectors as the vector store
 
 - Date: 2026-11-26
-- Status: accepted
+- Status: superseded by 0008
 
 ## Context
 

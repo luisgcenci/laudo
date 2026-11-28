@@ -10,10 +10,6 @@ provider "aws" {
   profile = "laudo-infra"
 }
 
-variable "kb_id" {
-  description = "Bedrock Knowledge Base id (same as LAUDO_KB_ID)"
-}
-
 variable "model_arn" {
   description = "Haiku 4.5 inference profile ARN (same as LAUDO_MODEL_ARN)"
 }
