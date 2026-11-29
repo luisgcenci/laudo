@@ -1,31 +1,24 @@
 import { useState, type FormEvent } from 'react'
+import { signIn } from 'aws-amplify/auth'
 import { Alert, Button, Center, Paper, PasswordInput, Stack, TextInput } from '@mantine/core'
 
-// Login card in the middle of the screen. Hands the ID token to the parent when it works.
-export default function Login({ onLogin }: { onLogin: (idToken: string) => void }) {
+// Login card in the middle of the screen. Tells the parent when the login worked.
+export default function Login({ onLogin }: { onLogin: () => void }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
 
-  // Cognito's own API, called directly: email + password in, ID token out.
   async function login(event: FormEvent) {
     event.preventDefault()
-    const response = await fetch('https://cognito-idp.eu-central-1.amazonaws.com/', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-amz-json-1.1',
-        'X-Amz-Target': 'AWSCognitoIdentityProviderService.InitiateAuth',
-      },
-      body: JSON.stringify({
-        AuthFlow: 'USER_PASSWORD_AUTH',
-        ClientId: import.meta.env.VITE_CLIENT_ID,
-        AuthParameters: { USERNAME: email, PASSWORD: password },
-      }),
-    })
-    const data = await response.json()
-    if (data.AuthenticationResult) {
-      onLogin(data.AuthenticationResult.IdToken)
-    } else {
+    try {
+      const { isSignedIn } = await signIn({
+        username: email,
+        password,
+        options: { authFlowType: 'USER_PASSWORD_AUTH' }, // the only flow laudo-web allows
+      })
+      if (isSignedIn) onLogin()
+      else setLoginError('E-mail ou senha incorretos.')
+    } catch {
       setLoginError('E-mail ou senha incorretos.')
     }
   }

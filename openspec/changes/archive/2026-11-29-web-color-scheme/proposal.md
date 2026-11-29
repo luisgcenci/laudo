@@ -14,3 +14,8 @@ light/dark switch that's always in reach, on the login and in the chat.
 ## Out of scope
 
 - Custom colors or theme, more icons elsewhere, the dark flash before the page script loads (`ColorSchemeScript`).
+
+## Outcome
+
+- Sun/moon switch in the top-right corner on login and chat; first visit follows the computer (`auto`).
+- `@tabler/icons-react` installed, `bun run build` passed.

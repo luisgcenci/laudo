@@ -1,4 +1,5 @@
 import { useState, type SyntheticEvent } from 'react'
+import { fetchAuthSession } from 'aws-amplify/auth'
 import { ActionIcon, Box, Card, Container, Group, Loader, Paper, Stack, Text, Textarea } from '@mantine/core'
 
 // What POST /ask returns (see the ask-lambda spec).
@@ -6,7 +7,7 @@ type Citation = { file: string; page: number | null; excerpt: string }
 type AskResponse = { answer: string; citations: Citation[] }
 
 // The ask page: answer area on top, question input at the bottom.
-export default function AiChat({ token }: { token: string }) {
+export default function AiChat() {
   const [question, setQuestion] = useState('')
   const [result, setResult] = useState<AskResponse | null>(null)
   const [loading, setLoading] = useState(false)
@@ -16,6 +17,9 @@ export default function AiChat({ token }: { token: string }) {
     event.preventDefault()
     setLoading(true)
     setResult(null)
+    // Amplify returns the stored ID token, refreshed first if it has expired.
+    const session = await fetchAuthSession()
+    const token = session.tokens!.idToken!.toString()
     const response = await fetch(import.meta.env.VITE_ASK_URL, {
       method: 'POST',
       headers: { Authorization: token, 'Content-Type': 'application/json' },
