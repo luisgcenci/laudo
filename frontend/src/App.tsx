@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Alert, Button, Container, Paper, PasswordInput, Stack, TextInput, Title } from '@mantine/core'
-import AiChat from './components/AiChat.jsx'
+import AiChat from './components/AiChat.tsx'
 
 export default function App() {
   const [email, setEmail] = useState('')
@@ -9,7 +9,7 @@ export default function App() {
   const [token, setToken] = useState('')
 
   // Cognito's own API, called directly: email + password in, ID token out.
-  async function login(event) {
+  async function login(event: FormEvent) {
     event.preventDefault()
     const response = await fetch('https://cognito-idp.eu-central-1.amazonaws.com/', {
       method: 'POST',

@@ -1,13 +1,18 @@
-import { useState } from 'react'
+import { useState, type SyntheticEvent } from 'react'
 import { ActionIcon, Box, Card, Container, Group, Loader, Paper, Stack, Text, Textarea } from '@mantine/core'
 
+// What POST /ask returns (see the ask-lambda spec).
+type Citation = { file: string; page: number | null; excerpt: string }
+type AskResponse = { answer: string; citations: Citation[] }
+
 // The ask page: answer area on top, question input at the bottom.
-export default function AiChat({ token }) {
+export default function AiChat({ token }: { token: string }) {
   const [question, setQuestion] = useState('')
-  const [result, setResult] = useState(null)
+  const [result, setResult] = useState<AskResponse | null>(null)
   const [loading, setLoading] = useState(false)
 
-  async function ask(event) {
+  // Called from the form submit (arrow) and from Enter in the textarea.
+  async function ask(event: SyntheticEvent) {
     event.preventDefault()
     setLoading(true)
     setResult(null)

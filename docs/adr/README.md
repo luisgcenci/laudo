@@ -15,6 +15,7 @@ One file per decision. Read **Current setup** for what runs today; read an ADR f
 | Vector store | Amazon S3 Vectors (eu-central-1), index `laudo-docs` in bucket `laudo-vectors-<account id>`, in Terraform | [0008](0008-own-s3-vectors-index-in-terraform.md) |
 | Compute | Lambda `laudo-ask` (Python 3.13) behind HTTP API `POST /ask` with Cognito JWT auth; Kubernetes ruled out | [0005](0005-no-kubernetes.md) |
 | Infra as code | Terraform, local state, `laudo-infra` profile | [0007](0007-deploy-with-terraform.md) |
+| Frontend | React + Vite + Mantine in TypeScript (Bun), on S3 + CloudFront | [0009](0009-use-typescript-only-in-the-frontend.md) |
 
 ## Rules
 
@@ -33,3 +34,4 @@ One file per decision. Read **Current setup** for what runs today; read an ADR f
 - [0006. Use Amazon S3 Vectors as the vector store](0006-use-s3-vectors-as-vector-store.md): superseded by 0008
 - [0007. Deploy with Terraform](0007-deploy-with-terraform.md): accepted
 - [0008. Use our own S3 Vectors index, defined in Terraform](0008-own-s3-vectors-index-in-terraform.md): accepted
+- [0009. Use TypeScript only in the frontend](0009-use-typescript-only-in-the-frontend.md): accepted
