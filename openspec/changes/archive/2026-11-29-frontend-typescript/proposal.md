@@ -19,3 +19,8 @@ my work is TypeScript already.
 ## Out of scope
 
 - ESLint, strict extra rules beyond `strict: true`, shared types with the backend.
+
+## Outcome
+
+- Frontend is all `.ts`/`.tsx` with `strict: true`; `bun run build` type-checks first and passes.
+- ADR 0009 accepted and added to `docs/adr/README.md`.
