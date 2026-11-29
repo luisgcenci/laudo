@@ -7,7 +7,8 @@ Log in and ask a question from a page on the laptop and see the answer with its 
 
 ### Requirement: Log in with email and password
 The web app SHALL show a Portuguese login form and log in with Cognito `USER_PASSWORD_AUTH` on the `laudo-web`
-client. The ID token SHALL be kept in memory only.
+client through Amplify Auth. The session SHALL be kept in the browser, and the ID token sent to `/ask` SHALL be
+refreshed when it has expired.
 
 #### Scenario: Correct password
 - **WHEN** a created user enters their email and password
@@ -18,8 +19,12 @@ client. The ID token SHALL be kept in memory only.
 - **THEN** the app shows "E-mail ou senha incorretos." and stays on the login form
 
 #### Scenario: Page reload
-- **WHEN** the user reloads the page
-- **THEN** the login form is shown again
+- **WHEN** a logged-in user reloads the page
+- **THEN** the question form is shown without logging in again
+
+#### Scenario: Expired ID token
+- **WHEN** the user asks a question more than an hour after logging in
+- **THEN** the app sends a refreshed ID token and gets the answer
 
 ### Requirement: Ask a question and see its sources
 The web app SHALL send the question to `POST /ask` with the ID token from the login in the `Authorization` header
@@ -43,12 +48,12 @@ with its excerpt. A citation without a page SHALL show `p. ?`. Shift+Enter SHALL
 - **THEN** the app shows "Buscando nos seus arquivos..." and the arrow button is disabled
 
 ### Requirement: Switch between light and dark
-The web app SHALL show a light/dark switch in the top-right corner on the login and on the chat. The first visit
-SHALL follow the computer's color setting, and a choice made with the switch SHALL be remembered in that browser.
+The web app SHALL show a "Claro | Escuro" pill with sun and moon icons at the bottom of the left sidebar after login. The login page SHALL
+follow the computer's color setting. A choice made with the switch SHALL be remembered in that browser.
 
 #### Scenario: Switch to dark
-- **WHEN** the page is light and the user clicks the moon button
-- **THEN** the page turns dark and the button shows a sun
+- **WHEN** the page is light and the user picks "Escuro" in the sidebar
+- **THEN** the page turns dark and "Escuro" is selected
 
 #### Scenario: Choice is remembered
 - **WHEN** the user picked dark and reloads the page

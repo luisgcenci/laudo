@@ -12,3 +12,7 @@ and the old `index.html` points at the old JS files.
 ## Out of scope
 
 - A deploy script or CI, and invalidations as part of every deploy.
+
+## Outcome
+
+- `index.html` is served uncached and `/assets/*` cached; a reload after `aws s3 sync` showed the new build.

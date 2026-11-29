@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { MantineProvider } from '@mantine/core'
+import { createTheme, MantineProvider } from '@mantine/core'
 import { Amplify } from 'aws-amplify'
 import '@mantine/core/styles.css'
 import App from './App.tsx'
@@ -14,8 +14,11 @@ Amplify.configure({
   },
 })
 
+// Mantine shows the default arrow cursor on buttons and switches unless told otherwise.
+const theme = createTheme({ cursorType: 'pointer' })
+
 createRoot(document.getElementById('root')!).render(
-  <MantineProvider defaultColorScheme="auto">
+  <MantineProvider theme={theme} defaultColorScheme="auto">
     <App />
   </MantineProvider>
 )

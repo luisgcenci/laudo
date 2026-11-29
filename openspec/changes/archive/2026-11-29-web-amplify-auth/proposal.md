@@ -19,3 +19,7 @@ writing token storage and refresh code ourselves.
 ## Out of scope
 
 - Logout button (next change), first-login password change, forgot password, Amplify UI components.
+
+## Outcome
+
+- `aws-amplify` installed; login goes through Amplify Auth, and a reload stays logged in.
