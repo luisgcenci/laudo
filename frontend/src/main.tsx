@@ -4,7 +4,7 @@ import '@mantine/core/styles.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(
-  <MantineProvider>
+  <MantineProvider defaultColorScheme="auto">
     <App />
   </MantineProvider>
 )
