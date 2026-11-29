@@ -12,7 +12,7 @@ One file per decision. Read **Current setup** for what runs today; read an ADR f
 | Generation model | Claude Haiku 4.5 (EU inference profile) | [0002](0002-use-claude-haiku-4-5-for-generation.md) |
 | Top-k (chunks retrieved) | 10 | [0003](0003-retrieve-10-chunks.md) |
 | Prompt version | v1 (text in ADR 0004) | [0004](0004-custom-portuguese-prompt-with-fixed-not-found-string.md) |
-| Vector store | Amazon S3 Vectors (eu-central-1), index `laudo-docs` in Terraform; the KB moves to it when rebuilt | [0008](0008-own-s3-vectors-index-in-terraform.md) |
+| Vector store | Amazon S3 Vectors (eu-central-1), index `laudo-docs` in bucket `laudo-vectors-<account id>`, in Terraform | [0008](0008-own-s3-vectors-index-in-terraform.md) |
 | Compute | Lambda `laudo-ask` (Python 3.13) behind HTTP API `POST /ask` with Cognito JWT auth; Kubernetes ruled out | [0005](0005-no-kubernetes.md) |
 | Infra as code | Terraform, local state, `laudo-infra` profile | [0007](0007-deploy-with-terraform.md) |
 

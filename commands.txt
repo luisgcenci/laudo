@@ -10,3 +10,5 @@ terraform apply
 aws_account_id=692221162391
 
 aws cognito-idp initiate-auth
+
+aws s3 sync frontend/dist s3://laudo-web-692221162391 --profile laudo-infra

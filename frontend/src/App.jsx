@@ -1,13 +1,12 @@
 import { useState } from 'react'
+import { Alert, Button, Container, Paper, PasswordInput, Stack, TextInput, Title } from '@mantine/core'
+import AiChat from './components/AiChat.jsx'
 
 export default function App() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
   const [token, setToken] = useState('')
-  const [question, setQuestion] = useState('')
-  const [result, setResult] = useState(null)
-  const [loading, setLoading] = useState(false)
 
   // Cognito's own API, called directly: email + password in, ID token out.
   async function login(event) {
@@ -32,62 +31,23 @@ export default function App() {
     }
   }
 
-  async function ask(event) {
-    event.preventDefault()
-    setLoading(true)
-    setResult(null)
-    const response = await fetch(import.meta.env.VITE_ASK_URL, {
-      method: 'POST',
-      headers: { Authorization: token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question }),
-    })
-    setResult(await response.json())
-    setLoading(false)
-  }
-
   if (!token) {
     return (
-      <main>
-        <h1>laudo</h1>
-        <form onSubmit={login}>
-          <p>
-            <label>E-mail: <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-          </p>
-          <p>
-            <label>Senha: <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
-          </p>
-          <button>Entrar</button>
-        </form>
-        {loginError && <p>{loginError}</p>}
-      </main>
+      <Container size="xs" py="xl">
+        <Paper withBorder shadow="sm" p="lg" radius="md">
+          <Title order={2} mb="md">laudo</Title>
+          <form onSubmit={login}>
+            <Stack>
+              <TextInput label="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <PasswordInput label="Senha" value={password} onChange={(e) => setPassword(e.target.value)} />
+              {loginError && <Alert color="red">{loginError}</Alert>}
+              <Button type="submit">Entrar</Button>
+            </Stack>
+          </form>
+        </Paper>
+      </Container>
     )
   }
 
-  return (
-    <main>
-      <h1>laudo</h1>
-      <form onSubmit={ask}>
-        <p>
-          <label>Pergunta: <input value={question} onChange={(e) => setQuestion(e.target.value)} /></label>
-        </p>
-        <button disabled={loading}>Perguntar</button>
-      </form>
-
-      {loading && <p>Buscando nos seus arquivos...</p>}
-
-      {result && (
-        <>
-          <p>{result.answer}</p>
-          <ol>
-            {result.citations.map((c, i) => (
-              <li key={i}>
-                <strong>{c.file}, p. {c.page ?? '?'}</strong>
-                <blockquote>{c.excerpt}</blockquote>
-              </li>
-            ))}
-          </ol>
-        </>
-      )}
-    </main>
-  )
+  return <AiChat token={token} />
 }
