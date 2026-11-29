@@ -14,5 +14,5 @@ export default function App() {
 
   if (loggedIn === null) return null
 
-  return loggedIn ? <Home /> : <Login onLogin={() => setLoggedIn(true)} />
+  return loggedIn ? <Home onLogout={() => setLoggedIn(false)} /> : <Login onLogin={() => setLoggedIn(true)} />
 }
