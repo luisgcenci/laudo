@@ -106,6 +106,7 @@ LAUDO_DOCS_BUCKET=laudo-docs-<account id>
 
 ```
 VITE_ASK_URL=<terraform output ask_url>
+VITE_DOCUMENTS_URL=<terraform output documents_url>
 VITE_USER_POOL_ID=<terraform output user_pool_id>
 VITE_CLIENT_ID=<terraform output web_client_id>
 ```

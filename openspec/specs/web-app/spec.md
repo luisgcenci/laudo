@@ -70,3 +70,37 @@ The web app SHALL show the logged-in user's email at the bottom of the sidebar. 
 #### Scenario: Reload after logout
 - **WHEN** the user logged out and reloads the page
 - **THEN** the login form is still shown
+
+### Requirement: Switch between Home and Dados
+The web app SHALL show "Home" and "Dados" links at the top of the left sidebar after login, with the open one
+highlighted. "Home" SHALL show the chat and SHALL be open after login. "Dados" SHALL show the files page.
+
+#### Scenario: Open Dados
+- **WHEN** the logged-in user clicks "Dados" in the sidebar
+- **THEN** the main area shows the files page and "Dados" is highlighted
+
+#### Scenario: Back to the chat
+- **WHEN** the user is on "Dados" and clicks "Home"
+- **THEN** the main area shows the chat again
+
+### Requirement: See the files as icons
+The "Dados" page SHALL call `GET /documents` with the ID token from the login in the `Authorization` header and show
+each file as a file icon with its name below, in a grid. A file whose name ends in `.pdf` SHALL get a PDF icon, any
+other file a plain file icon.
+
+#### Scenario: Files in the bucket
+- **WHEN** the user opens "Dados"
+- **THEN** every file in the documents bucket is shown once, with its icon and name
+
+### Requirement: Open a file from Dados
+Clicking a file on the "Dados" page SHALL call `GET /documents/<name>` with the ID token and show the returned link
+in a viewer inside the app (a modal titled with the file name), using the browser's own PDF viewer. Closing the
+viewer SHALL show the files again.
+
+#### Scenario: Open a PDF
+- **WHEN** the user clicks a PDF on "Dados"
+- **THEN** a viewer inside the app shows the PDF
+
+#### Scenario: Close the viewer
+- **WHEN** the user closes the viewer
+- **THEN** the files are shown again
