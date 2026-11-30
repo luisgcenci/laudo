@@ -12,23 +12,187 @@ Decisions so far are in [docs/adr/](docs/adr/README.md).
 |---|---|
 | `openspec/` | living specs (`specs/`) and changes, active and archived (`changes/`) |
 | `docs/adr/` | architecture decisions + current setup |
+| `backend/` | the API: a FastAPI app in `app/` (one folder per feature) that runs in the `laudo-api` Lambda; `build.sh` packages it |
+| `frontend/` | the web app (React + Vite + Mantine, TypeScript, Bun) |
+| `infra/` | Terraform for everything in AWS |
 | `evals/` | eval questions, `run.py`, and the first manual baseline (Haiku 4.5 vs Nova Pro) |
 | `AGENTS.md` | how we work (`CLAUDE.md` imports it) |
 
-## Run the evals
+## Local development setup
 
-Needs the `laudo` AWS profile ([setup](openspec/changes/archive/2026-11-27-local-aws-credentials/proposal.md)) and a `.env` in the repo root:
+Everything runs in one AWS account, region `eu-central-1`. The backend is one FastAPI app that runs as the `laudo-api`
+Lambda and, while developing, on your laptop with `uvicorn`. Your laptop runs the frontend, the evals, Terraform and the deploys.
 
-```
-LAUDO_KB_ID=<your Knowledge Base id>
-LAUDO_MODEL_ARN=<your Haiku 4.5 inference profile ARN>
-```
+### 1. Tools
 
-Then, from the repo root:
+Versions known to work:
+
+| tool | version | for |
+|---|---|---|
+| [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) v2 | 2.42.4 | SSO login, deploys (2.4 is too old for SSO) |
+| [uv](https://docs.astral.sh/uv/) | 0.13.10 | the evals and the backend (Python 3.13, same as the Lambda) |
+| [Bun](https://bun.sh) | 1.4.0 | the frontend |
+| [Terraform](https://developer.hashicorp.com/terraform/install) | 1.17.2 | the infra |
+| [OpenSpec](https://github.com/Fission-AI/OpenSpec) | 2.2.0 | specs and changes (`npm install -g @fission-ai/openspec`, needs Node) |
+
+Then turn off OpenSpec telemetry once:
 
 ```bash
-aws sso login --profile laudo
+openspec config set telemetry.enabled false
+```
+
+### 2. AWS access
+
+Login is SSO through IAM Identity Center, so no access keys sit on disk. Ask the account owner for a user with
+both permission sets:
+
+| profile | can | used by |
+|---|---|---|
+| `laudo-eval` | Bedrock only (retrieve and generate on the Knowledge Base) | `evals/run.py`, the backend locally |
+| `laudo-infra` | the resources in `infra/` | Terraform, deploys, uploads |
+
+Create each profile with `aws configure sso` (SSO region and default region `eu-central-1`, profile names exactly
+as above), then log in and check:
+
+```bash
+aws sso login --profile laudo-eval
+aws sso login --profile laudo-infra
+aws sts get-caller-identity --profile laudo-infra
+```
+
+Logins expire; run `aws sso login` again when a command says the token is expired.
+
+### 3. Infra (Terraform)
+
+State is local (`infra/terraform.tfstate`, gitignored), so **only the person holding the state runs `apply`**.
+Everyone else uses the outputs they're given.
+
+Create `infra/terraform.tfvars` (gitignored) with the Haiku 4.5 EU inference profile ARN (Bedrock console,
+Cross-region inference):
+
+```hcl
+model_arn = "arn:aws:bedrock:eu-central-1:<account id>:inference-profile/<haiku 4.5 eu profile id>"
+```
+
+Then, from `infra/`:
+
+```bash
+terraform init
+terraform plan
+terraform apply
+terraform output   # kb_id, data_source_id, ask_url, user_pool_id, web_client_id, web_url
+```
+
+The provider already uses the `laudo-infra` profile. `apply` also zips `backend/build/lambda/` and ships it as the
+`laudo-api` Lambda. That folder comes from `backend/build.sh`, so run it first (also before the first `plan`):
+
+```bash
+../backend/build.sh
+```
+
+So a backend change is deployed with `backend/build.sh`, then `terraform apply`.
+
+### 4. Env files (both gitignored)
+
+`.env` in the repo root, for the evals:
+
+```
+LAUDO_KB_ID=<terraform output kb_id>
+LAUDO_MODEL_ARN=<same ARN as model_arn>
+```
+
+`frontend/.env.local`, for the web app:
+
+```
+VITE_ASK_URL=<terraform output ask_url>
+VITE_USER_POOL_ID=<terraform output user_pool_id>
+VITE_CLIENT_ID=<terraform output web_client_id>
+```
+
+### 5. A user to log in with
+
+There is no sign-up. Create the user in the Cognito console (user pool `laudo`, email as username). The page
+doesn't handle the first-login password change, so make the password permanent:
+
+```bash
+aws cognito-idp admin-set-user-password --user-pool-id <user_pool_id> \
+  --username <email> --password '<password>' --permanent --profile laudo-infra
+```
+
+### 6. Run it
+
+**Frontend**, from `frontend/`:
+
+```bash
+bun install
+bun run dev
+```
+
+Open http://localhost:5173. The port is fixed because it's the only local origin the API's CORS allows.
+
+**Backend locally** (optional, a quick dev loop), from `backend/`:
+
+```bash
+aws sso login --profile laudo-eval
+AWS_PROFILE=laudo-eval uv run --env-file ../.env uvicorn app.main:app --reload
+```
+
+Try it at http://localhost:8000/docs, or from another terminal:
+
+```bash
+curl -X POST localhost:8000/ask -H "content-type: application/json" \
+  -d '{"question": "Qual a abertura máxima de fissura admitida?"}'
+```
+
+There's no login locally: Cognito is checked by API Gateway, which isn't in front of it. The web app still calls the
+deployed API (`VITE_ASK_URL`).
+
+**Evals**, from the repo root:
+
+```bash
+aws sso login --profile laudo-eval
 uv run --env-file .env --with boto3 python evals/run.py
 ```
 
-It writes `evals/results/<date_time>.csv` (one row per question, with citations) to compare against `evals/baselines/`.
+It writes `evals/results/<date_time>.csv` (one row per question, with citations; gitignored because it quotes the
+documents) to compare against `evals/baselines/`.
+
+**The API from the terminal**, to try `POST /ask` without the page:
+
+```bash
+TOKEN=$(aws cognito-idp initiate-auth --region eu-central-1 --auth-flow USER_PASSWORD_AUTH \
+  --client-id <web_client_id> --auth-parameters USERNAME=<email>,PASSWORD='<password>' \
+  --query AuthenticationResult.IdToken --output text)
+curl -X POST <ask_url> -H "Authorization: $TOKEN" -H "content-type: application/json" \
+  -d '{"question": "Qual a abertura máxima de fissura admitida?"}'
+```
+
+### 7. Deploy
+
+**The page**, from `frontend/` (the build reads `.env.local`):
+
+```bash
+bun run build
+aws s3 sync dist s3://laudo-web-<account id> --profile laudo-infra
+```
+
+`terraform output web_url` is the address. No cache invalidation needed: `index.html` isn't cached.
+
+**New documents**: upload them, then index them (from `infra/`):
+
+```bash
+aws s3 cp "<file>.pdf" s3://laudo-docs-<account id>/ --profile laudo-infra
+aws bedrock-agent start-ingestion-job --profile laudo-infra \
+  --knowledge-base-id $(terraform output -raw kb_id) \
+  --data-source-id $(terraform output -raw data_source_id)
+```
+
+### 8. Checks before a change is done
+
+There's no test suite yet. Run what the change touches:
+
+- `bun run build` in `frontend/` (type-checks, then builds)
+- `backend/build.sh`, then `terraform plan` in `infra/` (shows exactly what `apply` would change)
+- the backend locally (`uvicorn`, then `curl` or `/docs`) when `backend/` changes
+- `openspec validate --all`
+- the evals, when retrieval, the prompt or the model changes

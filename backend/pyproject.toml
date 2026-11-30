@@ -1,0 +1,10 @@
+[project]
+name = "laudo-backend"
+version = "0.1.0"
+requires-python = ">=3.13"
+# Go into the Lambda zip.
+dependencies = ["fastapi", "mangum"]
+
+# Only for running locally: boto3 is already in the Lambda runtime, uvicorn is the local server.
+[dependency-groups]
+dev = ["boto3", "uvicorn"]

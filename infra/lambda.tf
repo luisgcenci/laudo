@@ -1,6 +1,6 @@
 # Role the Lambda runs as. Only the Lambda service can assume it.
-resource "aws_iam_role" "ask" {
-  name = "laudo-ask"
+resource "aws_iam_role" "api" {
+  name = "laudo-api"
   assume_role_policy = jsonencode({
     Version   = "2012-10-17"
     Statement = [{ Effect = "Allow", Principal = { Service = "lambda.amazonaws.com" }, Action = "sts:AssumeRole" }]
@@ -8,9 +8,9 @@ resource "aws_iam_role" "ask" {
 }
 
 # Same Bedrock permissions as laudo-eval, plus writing its own logs.
-resource "aws_iam_role_policy" "ask" {
-  name = "laudo-ask"
-  role = aws_iam_role.ask.id
+resource "aws_iam_role_policy" "api" {
+  name = "laudo-api"
+  role = aws_iam_role.api.id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -32,26 +32,27 @@ resource "aws_iam_role_policy" "ask" {
       {
         Effect   = "Allow"
         Action   = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"]
-        Resource = "arn:aws:logs:eu-central-1:${local.account_id}:log-group:/aws/lambda/laudo-ask:*"
+        Resource = "arn:aws:logs:eu-central-1:${local.account_id}:log-group:/aws/lambda/laudo-api:*"
       },
     ]
   })
 }
 
-# Zips backend/ask.py. boto3 is already in the Lambda runtime, so nothing else goes in.
-data "archive_file" "ask" {
+# Zips the folder backend/build.sh makes (app/ plus fastapi and mangum). boto3 is already in the Lambda runtime.
+data "archive_file" "api" {
   type        = "zip"
-  source_file = "${path.module}/../backend/ask.py"
-  output_path = "${path.module}/../build/ask.zip"
+  source_dir  = "${path.module}/../backend/build/lambda"
+  output_path = "${path.module}/../backend/build/lambda.zip"
 }
 
-resource "aws_lambda_function" "ask" {
-  function_name    = "laudo-ask"
-  role             = aws_iam_role.ask.arn
+# The whole FastAPI app. Mangum's handler in app/main.py routes each request.
+resource "aws_lambda_function" "api" {
+  function_name    = "laudo-api"
+  role             = aws_iam_role.api.arn
   runtime          = "python3.13"
-  handler          = "ask.handler"
-  filename         = data.archive_file.ask.output_path
-  source_code_hash = data.archive_file.ask.output_base64sha256
+  handler          = "app.main.handler"
+  filename         = data.archive_file.api.output_path
+  source_code_hash = data.archive_file.api.output_base64sha256
   timeout          = 30
   environment {
     variables = {

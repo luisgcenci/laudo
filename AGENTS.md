@@ -26,6 +26,17 @@ Rules for coding agents (Claude Code reads this via CLAUDE.md) and for humans wo
 RAG assistant that answers in Portuguese **only** from the user's own files, with file + page citations, and
 answers exactly "Não encontrado nos seus arquivos." when the answer isn't there. See README.md.
 
+## Local setup
+
+- How to set up and run everything: README.md, "Local development setup". Keep it in sync when a change adds a
+  tool, env var, profile or command.
+- AWS profiles: `laudo-eval` (Bedrock only, for `evals/run.py` and the backend locally) and `laudo-infra` (Terraform, deploys, uploads).
+- Backend: FastAPI app in `backend/app/`, one folder per feature (`router.py` + `service.py`), run locally with
+  `uvicorn`; `backend/build.sh` packages it for the `laudo-api` Lambda.
+- No test suite. Checks: `bun run build` (frontend), `backend/build.sh` + `terraform plan` (infra),
+  `openspec validate --all`, and the evals when retrieval, prompt or model change.
+- Never commit `.env`, `frontend/.env.local`, `infra/terraform.tfvars`, Terraform state or `evals/results/`.
+
 ## Architecture decisions (docs/adr)
 
 1. Write an ADR only for decisions that are hard to reverse or where options were compared. Not for refactors,

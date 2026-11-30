@@ -1,4 +1,3 @@
-import json
 import os
 
 import boto3
@@ -24,9 +23,7 @@ NOT_FOUND = "Não encontrado nos seus arquivos."
 client = boto3.client("bedrock-agent-runtime")
 
 
-def handler(event, context):
-    # API Gateway passes the request body as a JSON string.
-    question = json.loads(event["body"])["question"]
+def ask(question):
     response = client.retrieve_and_generate(
         input={"text": question},
         retrieveAndGenerateConfiguration={

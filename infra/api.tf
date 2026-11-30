@@ -26,18 +26,21 @@ resource "aws_apigatewayv2_authorizer" "cognito" {
   }
 }
 
-# Hands the request to laudo-ask and its return value back to the caller.
-resource "aws_apigatewayv2_integration" "ask" {
+# Hands the request to laudo-api and its return value back to the caller.
+resource "aws_apigatewayv2_integration" "api" {
   api_id                 = aws_apigatewayv2_api.laudo.id
   integration_type       = "AWS_PROXY"
-  integration_uri        = aws_lambda_function.ask.invoke_arn
+  integration_uri        = aws_lambda_function.api.invoke_arn
   payload_format_version = "2.0"
 }
 
-resource "aws_apigatewayv2_route" "ask" {
+# Every POST, whatever the path, goes to the app, which does the routing. Login is still checked here first.
+# Not ANY: the browser's CORS preflight (OPTIONS, sent without a token) would match it and get 401 from the
+# authorizer. With no OPTIONS route, API Gateway answers the preflight itself from cors_configuration.
+resource "aws_apigatewayv2_route" "api" {
   api_id             = aws_apigatewayv2_api.laudo.id
-  route_key          = "POST /ask"
-  target             = "integrations/${aws_apigatewayv2_integration.ask.id}"
+  route_key          = "POST /{proxy+}"
+  target             = "integrations/${aws_apigatewayv2_integration.api.id}"
   authorization_type = "JWT"
   authorizer_id      = aws_apigatewayv2_authorizer.cognito.id
 }
@@ -49,13 +52,13 @@ resource "aws_apigatewayv2_stage" "default" {
   auto_deploy = true
 }
 
-# Lets this API (and only POST /ask on it) call laudo-ask.
+# Lets this API (any route on it) call laudo-api.
 resource "aws_lambda_permission" "api" {
   statement_id  = "AllowApiGateway"
   action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.ask.function_name
+  function_name = aws_lambda_function.api.function_name
   principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_apigatewayv2_api.laudo.execution_arn}/*/POST/ask"
+  source_arn    = "${aws_apigatewayv2_api.laudo.execution_arn}/*/*"
 }
 
 output "ask_url" {

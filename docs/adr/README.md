@@ -13,7 +13,7 @@ One file per decision. Read **Current setup** for what runs today; read an ADR f
 | Top-k (chunks retrieved) | 10 | [0003](0003-retrieve-10-chunks.md) |
 | Prompt version | v1 (text in ADR 0004) | [0004](0004-custom-portuguese-prompt-with-fixed-not-found-string.md) |
 | Vector store | Amazon S3 Vectors (eu-central-1), index `laudo-docs` in bucket `laudo-vectors-<account id>`, in Terraform | [0008](0008-own-s3-vectors-index-in-terraform.md) |
-| Compute | Lambda `laudo-ask` (Python 3.13) behind HTTP API `POST /ask` with Cognito JWT auth; Kubernetes ruled out | [0005](0005-no-kubernetes.md) |
+| Compute | One Lambda `laudo-api` (Python 3.13) running a FastAPI app, behind HTTP API `POST /{proxy+}` with Cognito JWT auth; Kubernetes ruled out | [0005](0005-no-kubernetes.md), [0011](0011-serve-the-api-from-one-fastapi-lambda.md) |
 | Infra as code | Terraform, local state, `laudo-infra` profile | [0007](0007-deploy-with-terraform.md) |
 | Frontend | React + Vite + Mantine in TypeScript (Bun), on S3 + CloudFront | [0009](0009-use-typescript-only-in-the-frontend.md) |
 | Web login | Amplify Auth (`USER_PASSWORD_AUTH`), session kept in localStorage | [0010](0010-use-amplify-auth-for-login.md) |
@@ -37,3 +37,4 @@ One file per decision. Read **Current setup** for what runs today; read an ADR f
 - [0008. Use our own S3 Vectors index, defined in Terraform](0008-own-s3-vectors-index-in-terraform.md): accepted
 - [0009. Use TypeScript only in the frontend](0009-use-typescript-only-in-the-frontend.md): accepted
 - [0010. Use Amplify Auth for login in the web app](0010-use-amplify-auth-for-login.md): accepted
+- [0011. Serve the API from one FastAPI Lambda](0011-serve-the-api-from-one-fastapi-lambda.md): accepted
