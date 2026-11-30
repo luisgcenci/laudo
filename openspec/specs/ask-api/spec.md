@@ -6,7 +6,7 @@ Ask a question over HTTPS: `POST /ask` on the `laudo` HTTP API, only with a vali
 ## Requirements
 
 ### Requirement: Ask over HTTPS with login
-The `laudo` HTTP API SHALL pass every `POST` request with a valid ID token from the `laudo-web` client to the
+The `laudo` HTTP API SHALL pass every `GET` and `POST` request with a valid ID token from the `laudo-web` client to the
 `laudo-api` Lambda, whatever the path, and return its response. CORS preflight (`OPTIONS`) requests SHALL be answered by
 the API itself, without a token.
 
@@ -27,8 +27,8 @@ the API itself, without a token.
 - **THEN** the response is 2xx with the CORS headers, and the page's `POST /ask` goes through
 
 ### Requirement: Browser calls from the web app
-The `laudo` HTTP API SHALL allow cross-origin `POST` requests with the `authorization` and `content-type` headers
-from `http://localhost:5173` and from the CloudFront page URL only.
+The `laudo` HTTP API SHALL allow cross-origin `GET` and `POST` requests with the `authorization` and `content-type`
+headers from `http://localhost:5173` and from the CloudFront page URL only.
 
 #### Scenario: Request from the local web app
 - **WHEN** the web app on `http://localhost:5173` sends `POST /ask` with a valid ID token

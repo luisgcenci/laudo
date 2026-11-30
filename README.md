@@ -99,6 +99,7 @@ So a backend change is deployed with `backend/build.sh`, then `terraform apply`.
 ```
 LAUDO_KB_ID=<terraform output kb_id>
 LAUDO_MODEL_ARN=<same ARN as model_arn>
+LAUDO_DOCS_BUCKET=laudo-docs-<account id>
 ```
 
 `frontend/.env.local`, for the web app:

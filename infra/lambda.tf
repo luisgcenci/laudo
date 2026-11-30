@@ -7,7 +7,7 @@ resource "aws_iam_role" "api" {
   })
 }
 
-# Same Bedrock permissions as laudo-eval, plus writing its own logs.
+# Same Bedrock permissions as laudo-eval, listing (not reading) the documents bucket, plus writing its own logs.
 resource "aws_iam_role_policy" "api" {
   name = "laudo-api"
   role = aws_iam_role.api.id
@@ -28,6 +28,11 @@ resource "aws_iam_role_policy" "api" {
         Effect   = "Allow"
         Action   = ["bedrock:InvokeModel", "bedrock:GetInferenceProfile"]
         Resource = [var.model_arn, "arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-4-5*"]
+      },
+      {
+        Effect   = "Allow"
+        Action   = "s3:ListBucket"
+        Resource = aws_s3_bucket.documents.arn
       },
       {
         Effect   = "Allow"
@@ -56,8 +61,9 @@ resource "aws_lambda_function" "api" {
   timeout          = 30
   environment {
     variables = {
-      LAUDO_KB_ID     = aws_bedrockagent_knowledge_base.laudo.id
-      LAUDO_MODEL_ARN = var.model_arn
+      LAUDO_KB_ID       = aws_bedrockagent_knowledge_base.laudo.id
+      LAUDO_MODEL_ARN   = var.model_arn
+      LAUDO_DOCS_BUCKET = aws_s3_bucket.documents.bucket
     }
   }
 }

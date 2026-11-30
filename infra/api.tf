@@ -9,7 +9,7 @@ resource "aws_apigatewayv2_api" "laudo" {
       "http://localhost:5173",
       "https://${aws_cloudfront_distribution.web.domain_name}",
     ]
-    allow_methods = ["POST"]
+    allow_methods = ["GET", "POST"]
     allow_headers = ["authorization", "content-type"]
   }
 }
@@ -45,6 +45,15 @@ resource "aws_apigatewayv2_route" "api" {
   authorizer_id      = aws_apigatewayv2_authorizer.cognito.id
 }
 
+# Same for every GET, e.g. /documents.
+resource "aws_apigatewayv2_route" "api_get" {
+  api_id             = aws_apigatewayv2_api.laudo.id
+  route_key          = "GET /{proxy+}"
+  target             = "integrations/${aws_apigatewayv2_integration.api.id}"
+  authorization_type = "JWT"
+  authorizer_id      = aws_apigatewayv2_authorizer.cognito.id
+}
+
 # $default stage: the URL has no stage prefix, and changes go live on apply.
 resource "aws_apigatewayv2_stage" "default" {
   api_id      = aws_apigatewayv2_api.laudo.id
@@ -63,4 +72,8 @@ resource "aws_lambda_permission" "api" {
 
 output "ask_url" {
   value = "${aws_apigatewayv2_api.laudo.api_endpoint}/ask"
+}
+
+output "documents_url" {
+  value = "${aws_apigatewayv2_api.laudo.api_endpoint}/documents"
 }
