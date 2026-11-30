@@ -12,8 +12,8 @@ Stop after each group for review.
 - [x] 2.2 `infra/lambda.tf`: `laudo-api` Lambda zipping `backend/build/lambda/`, role and log group renamed
 - [x] 2.3 `infra/api.tf`: `POST /{proxy+}` with the JWT authorizer, permission for any route
   (first `ANY /{proxy+}`: the page's CORS preflight hit the authorizer and failed)
-- [ ] 2.4 `terraform apply`; `curl <ask_url>` with and without the ID token (200 / 401); ask from the web page
-  (curl 200 and 401 confirmed; the page failed on CORS with `ANY`, retry with `POST`)
+- [x] 2.4 `terraform apply`; `curl <ask_url>` with and without the ID token (200 / 401); ask from the web page
+  (curl 200 and 401 confirmed; the page failed on CORS with `ANY` and works with `POST`)
 
 ## 3. Docs
 

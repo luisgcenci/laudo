@@ -6,9 +6,9 @@ Answer one question with citations (file, page, excerpt) from a Lambda behind `P
 ## Requirements
 
 ### Requirement: Answer one question with citations
-The `laudo-ask` Lambda SHALL read `{"question": "..."}` from the API Gateway request body and ask it with Bedrock
-RetrieveAndGenerate, using the Knowledge Base and model from `LAUDO_KB_ID` and `LAUDO_MODEL_ARN`, 10 retrieved chunks
-and prompt v1 from ADR 0004. It SHALL return `{"answer": "...", "citations": [...]}`, each citation
+`POST /ask` in the backend FastAPI app SHALL read `{"question": "..."}` from the JSON request body and ask it with
+Bedrock RetrieveAndGenerate, using the Knowledge Base and model from `LAUDO_KB_ID` and `LAUDO_MODEL_ARN`, 10 retrieved
+chunks and prompt v1 from ADR 0004. It SHALL return `{"answer": "...", "citations": [...]}`, each citation
 `{"file": ..., "page": ..., "excerpt": ...}`, where `file` is the last part of the S3 URI and `page` comes from
 `x-amz-bedrock-kb-document-page-number`.
 
@@ -20,10 +20,22 @@ and prompt v1 from ADR 0004. It SHALL return `{"answer": "...", "citations": [..
 - **WHEN** a reference has no page metadata
 - **THEN** its `page` is `null`
 
+#### Scenario: Body without a question
+- **WHEN** the body has no `question`
+- **THEN** the response is 422 and Bedrock is not called
+
 ### Requirement: Not-found answer in Portuguese
-The Lambda SHALL return Bedrock's English fallback "Sorry, I am unable to assist you with this request." as
+`POST /ask` SHALL return Bedrock's English fallback "Sorry, I am unable to assist you with this request." as
 "Não encontrado nos seus arquivos."
 
 #### Scenario: Question not covered by the files
 - **WHEN** Bedrock answers with its English fallback
 - **THEN** `answer` is "Não encontrado nos seus arquivos." and `citations` is empty
+
+### Requirement: Same app in Lambda and locally
+The backend SHALL be one FastAPI app that runs in the `laudo-api` Lambda through the Mangum adapter, and on the
+laptop with `uvicorn`, from the same code.
+
+#### Scenario: Run locally
+- **WHEN** the developer runs the app with `uvicorn` and `curl -X POST localhost:8000/ask -d '{"question": "..."}'`
+- **THEN** the response is 200 with `{"answer": ..., "citations": [...]}`, as from the deployed API
