@@ -43,9 +43,10 @@ def ask(question):
     citations = []
     for citation in response["citations"]:
         for ref in citation["retrievedReferences"]:
-            page = ref["metadata"].get("x-amz-bedrock-kb-document-page-number")
+            # The original file and page, from the page copy's .metadata.json (backend/scripts/split_pages.py).
+            page = ref["metadata"].get("page")
             citations.append({
-                "file": ref["location"]["s3Location"]["uri"].split("/")[-1],
+                "file": ref["metadata"].get("file"),
                 "page": int(page) if page else None,
                 "excerpt": ref["content"]["text"],
             })

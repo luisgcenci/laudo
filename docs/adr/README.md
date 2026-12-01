@@ -12,6 +12,7 @@ One file per decision. Read **Current setup** for what runs today; read an ADR f
 | Generation model | Claude Haiku 4.5 (EU inference profile) | [0002](0002-use-claude-haiku-4-5-for-generation.md) |
 | Top-k (chunks retrieved) | 10 | [0003](0003-retrieve-10-chunks.md) |
 | Prompt version | v1 (text in ADR 0004) | [0004](0004-custom-portuguese-prompt-with-fixed-not-found-string.md) |
+| Indexed unit | One PDF per page under `pages/` in the documents bucket, original file + page in metadata; default chunking | [0012](0012-index-one-file-per-pdf-page.md) |
 | Vector store | Amazon S3 Vectors (eu-central-1), index `laudo-docs` in bucket `laudo-vectors-<account id>`, in Terraform | [0008](0008-own-s3-vectors-index-in-terraform.md) |
 | Compute | One Lambda `laudo-api` (Python 3.13) running a FastAPI app, behind HTTP API `POST /{proxy+}` with Cognito JWT auth; Kubernetes ruled out | [0005](0005-no-kubernetes.md), [0011](0011-serve-the-api-from-one-fastapi-lambda.md) |
 | Infra as code | Terraform, local state, `laudo-infra` profile | [0007](0007-deploy-with-terraform.md) |
@@ -38,3 +39,4 @@ One file per decision. Read **Current setup** for what runs today; read an ADR f
 - [0009. Use TypeScript only in the frontend](0009-use-typescript-only-in-the-frontend.md): accepted
 - [0010. Use Amplify Auth for login in the web app](0010-use-amplify-auth-for-login.md): accepted
 - [0011. Serve the API from one FastAPI Lambda](0011-serve-the-api-from-one-fastapi-lambda.md): accepted
+- [0012. Index one file per PDF page](0012-index-one-file-per-pdf-page.md): accepted

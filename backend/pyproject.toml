@@ -7,4 +7,8 @@ dependencies = ["fastapi", "mangum"]
 
 # Only for running locally: boto3 is already in the Lambda runtime, uvicorn is the local server.
 [dependency-groups]
-dev = ["boto3", "uvicorn"]
+dev = [
+    "boto3",
+    "pypdf>=7.2.0",
+    "uvicorn",
+]

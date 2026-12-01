@@ -8,8 +8,9 @@ client = boto3.client("s3")
 
 
 def list_documents():
-    # One call returns up to 1000 objects; the bucket has about 10.
-    response = client.list_objects_v2(Bucket=BUCKET)
+    # Only the top level: Delimiter leaves out the page copies under pages/. One call returns up to 1000
+    # objects; the top level has about 10.
+    response = client.list_objects_v2(Bucket=BUCKET, Delimiter="/")
     return {"documents": [{"name": obj["Key"]} for obj in response.get("Contents", [])]}
 
 

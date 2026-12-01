@@ -72,7 +72,8 @@ resource "aws_bedrockagent_knowledge_base" "laudo" {
   depends_on = [aws_iam_role_policy.kb]
 }
 
-# Dad's files. No chunking block: Bedrock's default chunking, same as the old data source.
+# Dad's files, one PDF per page (backend/scripts/split_pages.py, ADR 0012), so no chunk mixes two pages.
+# No chunking block: Bedrock's default chunking, same as the old data source.
 resource "aws_bedrockagent_data_source" "docs" {
   name              = "laudo-docs"
   knowledge_base_id = aws_bedrockagent_knowledge_base.laudo.id
@@ -80,7 +81,8 @@ resource "aws_bedrockagent_data_source" "docs" {
   data_source_configuration {
     type = "S3"
     s3_configuration {
-      bucket_arn = aws_s3_bucket.documents.arn
+      bucket_arn         = aws_s3_bucket.documents.arn
+      inclusion_prefixes = ["pages/"]
     }
   }
 }

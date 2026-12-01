@@ -12,7 +12,7 @@ Decisions so far are in [docs/adr/](docs/adr/README.md).
 |---|---|
 | `openspec/` | living specs (`specs/`) and changes, active and archived (`changes/`) |
 | `docs/adr/` | architecture decisions + current setup |
-| `backend/` | the API: a FastAPI app in `app/` (one folder per feature) that runs in the `laudo-api` Lambda; `build.sh` packages it |
+| `backend/` | the API: a FastAPI app in `app/` (one folder per feature) that runs in the `laudo-api` Lambda; `build.sh` packages it; `scripts/` holds scripts run by hand (not in the Lambda) |
 | `frontend/` | the web app (React + Vite + Mantine, TypeScript, Bun) |
 | `infra/` | Terraform for everything in AWS |
 | `evals/` | eval questions, `run.py`, and the first manual baseline (Haiku 4.5 vs Nova Pro) |
@@ -180,10 +180,12 @@ aws s3 sync dist s3://laudo-web-<account id> --profile laudo-infra
 
 `terraform output web_url` is the address. No cache invalidation needed: `index.html` isn't cached.
 
-**New documents**: upload them, then index them (from `infra/`):
+**New documents**: upload them, split them into one PDF per page (from the repo root; it skips files already split
+since their last upload), then index the pages (from `infra/`):
 
 ```bash
 aws s3 cp "<file>.pdf" s3://laudo-docs-<account id>/ --profile laudo-infra
+uv run --env-file .env --with boto3 --with pypdf python backend/scripts/split_pages.py
 aws bedrock-agent start-ingestion-job --profile laudo-infra \
   --knowledge-base-id $(terraform output -raw kb_id) \
   --data-source-id $(terraform output -raw data_source_id)
