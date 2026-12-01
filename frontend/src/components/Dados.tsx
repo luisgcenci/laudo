@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { fetchAuthSession } from 'aws-amplify/auth'
-import { Group, Loader, Modal, Stack, Text } from '@mantine/core'
+import { Group, Loader, Stack, Text } from '@mantine/core'
 import { IconFile, IconFileTypePdf } from '@tabler/icons-react'
+import DocumentViewer, { documentUrl } from './DocumentViewer'
 
 // What GET /documents returns (see the documents-api spec).
 type Document = { name: string }
@@ -25,12 +26,7 @@ export default function Dados() {
   const [viewer, setViewer] = useState<{ name: string; url: string } | null>(null)
 
   async function open(name: string) {
-    const session = await fetchAuthSession()
-    const token = session.tokens!.idToken!.toString()
-    const response = await fetch(`${import.meta.env.VITE_DOCUMENTS_URL}/${encodeURIComponent(name)}`, {
-      headers: { Authorization: token },
-    })
-    setViewer({ name, url: (await response.json()).url })
+    setViewer({ name, url: await documentUrl(name) })
   }
 
   if (documents === null) return <Loader m="md" size="sm" />
@@ -49,10 +45,7 @@ export default function Dados() {
         ))}
       </Group>
 
-      {/* The browser's own PDF viewer, inside the app. */}
-      <Modal opened={viewer !== null} onClose={() => setViewer(null)} title={viewer?.name} size="90%">
-        <iframe src={viewer?.url} title={viewer?.name} style={{ width: '100%', height: '80vh', border: 0 }} />
-      </Modal>
+      <DocumentViewer viewer={viewer} onClose={() => setViewer(null)} />
     </>
   )
 }

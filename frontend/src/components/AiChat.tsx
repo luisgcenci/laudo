@@ -1,6 +1,7 @@
 import { useState, type SyntheticEvent } from 'react'
 import { fetchAuthSession } from 'aws-amplify/auth'
-import { ActionIcon, Box, Card, Container, Group, Loader, Paper, Stack, Text, Textarea } from '@mantine/core'
+import { ActionIcon, Anchor, Box, Container, Group, Loader, Paper, Stack, Text, Textarea } from '@mantine/core'
+import DocumentViewer, { documentUrl } from './DocumentViewer'
 
 // What POST /ask returns (see the ask-lambda spec).
 type Citation = { file: string; page: number | null; excerpt: string }
@@ -11,6 +12,13 @@ export default function AiChat() {
   const [question, setQuestion] = useState('')
   const [result, setResult] = useState<AskResponse | null>(null)
   const [loading, setLoading] = useState(false)
+  // The cited file open in the viewer, or null when it's closed.
+  const [viewer, setViewer] = useState<{ name: string; url: string } | null>(null)
+
+  // #page=N makes the browser's PDF viewer open at that page; no page opens at page 1.
+  async function open(c: Citation) {
+    setViewer({ name: c.file, url: `${await documentUrl(c.file)}#page=${c.page ?? 1}` })
+  }
 
   // Called from the form submit (arrow) and from Enter in the textarea.
   async function ask(event: SyntheticEvent) {
@@ -44,12 +52,14 @@ export default function AiChat() {
             <Paper withBorder p="md">
               <Text>{result.answer}</Text>
             </Paper>
-            {result.citations.map((c, i) => (
-              <Card withBorder key={i}>
-                <Text fw={600}>[{i + 1}] {c.file}, p. {c.page ?? '?'}</Text>
-                <Text size="sm" c="dimmed" mt="xs">{c.excerpt}</Text>
-              </Card>
-            ))}
+            {/* One link per file + page: the same page cited twice shows once. */}
+            <Stack gap={4}>
+              {[...new Map(result.citations.map((c) => [`${c.file}|${c.page}`, c])).values()].map((c) => (
+                <Anchor key={`${c.file}|${c.page}`} size="sm" onClick={() => open(c)}>
+                  {c.file}, p. {c.page ?? '?'}
+                </Anchor>
+              ))}
+            </Stack>
           </Stack>
         )}
       </Box>
@@ -72,6 +82,8 @@ export default function AiChat() {
           }
         />
       </form>
+
+      <DocumentViewer viewer={viewer} onClose={() => setViewer(null)} />
     </Container>
   )
 }
