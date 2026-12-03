@@ -20,8 +20,8 @@ $output_format_instructions$"""
 BEDROCK_FALLBACK = "Sorry, I am unable to assist you with this request."
 NOT_FOUND = "Não encontrado nos seus arquivos."
 
-# Rewrite prompt, from docs/adr/0014
-REWRITE_PROMPT = """Reescreva a última mensagem do usuário como uma pergunta completa e independente, em português, usando a conversa anterior apenas para entender a que ela se refere. Se ela já for completa, ou não for uma pergunta sobre os arquivos (por exemplo, uma saudação como "oi" ou um agradecimento), devolva-a sem mudanças. Responda somente com a mensagem."""
+# Rewrite prompt, from docs/adr/0017
+REWRITE_PROMPT = """Sua única tarefa é reescrever a última mensagem do usuário como uma pergunta completa e independente, em português, para que ela possa ser buscada sem a conversa. Use a conversa anterior apenas para entender a que a mensagem se refere. Nunca responda à mensagem nem acrescente informações da conversa. Se ela já for completa, ou não for uma pergunta sobre os arquivos (como uma saudação ou um agradecimento), devolva-a sem mudanças. Responda somente com a mensagem reescrita."""
 
 client = boto3.client("bedrock-agent-runtime")
 # Plain model calls (Converse), for the rewrite.
@@ -55,7 +55,11 @@ def ask(question, history):
                 "knowledgeBaseId": KB_ID,
                 "modelArn": MODEL_ARN,
                 "retrievalConfiguration": {"vectorSearchConfiguration": {"numberOfResults": 10}},
-                "generationConfiguration": {"promptTemplate": {"textPromptTemplate": PROMPT}},
+                "generationConfiguration": {
+                    "promptTemplate": {"textPromptTemplate": PROMPT},
+                    # Temperature 0: no randomness in word choice, so repeated questions get (almost) identical answers. See docs/adr/0016.
+                    "inferenceConfig": {"textInferenceConfig": {"temperature": 0}},
+                },
             },
         },
     )

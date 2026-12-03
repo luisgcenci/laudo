@@ -1,7 +1,7 @@
 # 0014. Rewrite prompt: leave non-questions unchanged
 
 - Date: 2026-12-03
-- Status: accepted
+- Status: superseded by 0017
 
 ## Context
 

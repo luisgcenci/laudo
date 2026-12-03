@@ -159,6 +159,8 @@ aws sso login --profile laudo-eval
 uv run --env-file .env --with boto3 python evals/run.py
 ```
 
+To ask only some rows, add `--ids 1,16` (a follow-up's earlier row is added automatically).
+
 It writes `evals/results/<date_time>.csv` (one row per question, with citations; gitignored because it quotes the
 documents) to compare against `evals/baselines/`.
 

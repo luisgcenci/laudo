@@ -1,15 +1,18 @@
-id,question,expected_answer,expected_source
-1,Quais são as partes da ABNT NBR 15575?,"6 partes: requisitos gerais, estruturais, pisos, vedações verticais, coberturas, hidrossanitários",Unidade 1 p.1
-2,Por que os sistemas elétricos não têm requisitos de desempenho na NBR 15575?,Cobertos pelas normas baseadas na ABNT NBR 5410,Unidade 1 p.4
-3,Qual é a abertura máxima de fissura admitida nos componentes estruturais em qualquer situação?,"0,6 mm",Unidade 2 p.7
-4,Qual norma deve ser atendida para estruturas de concreto?,ABNT NBR 6118,Unidade 2 p.3
-5,"Qual é o pé-direito mínimo dos ambientes, e onde ele pode ser reduzido?","2,50 m; 2,30 m em vestíbulos, halls, corredores, instalações sanitárias e despensas; 2,30 m livre em 80% do teto com vigas/inclinados",Unidade 3 p.2
-6,Qual é o traço de concreto recomendado para fundações em estacas hélice contínua?,não encontrado nos seus arquivos,(trap)
-7,A partir de quando começa a contar o prazo de garantia de um imóvel?,As fontes divergem: a partir da expedição do Auto de Conclusão (Habite-se) vs. a partir da data de entrega dos imóveis,Unidade 3 p.21; Aula Manutenção p.84
-8,"Qual a diferença entre garantia legal e garantia certificada, e quais são os prazos de garantia legais?","Legal: prevista em lei; certificada: oferecida voluntariamente pelo fornecedor, além do prazo legal, por certificado ou contrato. Prazos legais: na vistoria de entrega, 90 dias, 6 meses, 1 ano, 5 anos",Unidade 3 p.20; Aula Manutenção p.85
-9,"O que o manual do proprietário deve conter sobre garantias, e quem deve fornecê-lo?","Prazos de garantia, perdas de garantia, assistência técnica (NBR 14037, item 5.2); a incorporadora, ou a construtora se não houver incorporação",Aula Manutenção p.83; Unidade 2 p.26
-10,De que fatores dependem a vida útil de uma edificação e o seu desempenho ao longo dela?,"VU = VUP ± manutenção ± intempéries ± fatores internos do usuário ± fatores externos; desempenho atrelado às condições de uso, execução conforme normas, componentes sem defeito e manutenção corretiva e preventiva pós-obra",Unidade 2 p.27; Unidade 3 p.21
-11,"Quais normas regem os equipamentos de extinção e sinalização de incêndio, e o que verificar no sistema de incêndio numa inspeção predial?","NBR 9441, 10898, 12693, 13434, 13714; verificar TRRF das alvenarias, fechamento da porta corta-fogo, mangueiras (teste hidrostático, chave Storz, bico), alarme, sprinklers e sensores de fumaça",Unidade 2 p.17; Aula Manutenção p.50
-12,Quantos furos de sondagem SPT são exigidos para um edifício de 4 pavimentos?,não encontrado nos seus arquivos,(trap)
-13,Qual potência de sistema fotovoltaico é recomendada para uma casa de 4 pessoas?,não encontrado nos seus arquivos,(trap)
-14,Qual tensão de protensão é usada nas lajes protendidas?,não encontrado nos seus arquivos,(trap)
+id,question,expected_answer,expected_source,follows
+1,Quais são as partes da ABNT NBR 15575?,"6 partes: requisitos gerais, estruturais, pisos, vedações verticais, coberturas, hidrossanitários",Unidade 1 p.1,
+2,Por que os sistemas elétricos não têm requisitos de desempenho na NBR 15575?,Cobertos pelas normas baseadas na ABNT NBR 5410,Unidade 1 p.4,
+3,Qual é a abertura máxima de fissura admitida nos componentes estruturais em qualquer situação?,"0,6 mm",Unidade 2 p.7,
+4,Qual norma deve ser atendida para estruturas de concreto?,ABNT NBR 6118,Unidade 2 p.3,
+5,"Qual é o pé-direito mínimo dos ambientes, e onde ele pode ser reduzido?","2,50 m; 2,30 m em vestíbulos, halls, corredores, instalações sanitárias e despensas; 2,30 m livre em 80% do teto com vigas/inclinados",Unidade 3 p.2,
+6,Qual é o traço de concreto recomendado para fundações em estacas hélice contínua?,não encontrado nos seus arquivos,(trap),
+7,A partir de quando começa a contar o prazo de garantia de um imóvel?,As fontes divergem: a partir da expedição do Auto de Conclusão (Habite-se) vs. a partir da data de entrega dos imóveis,Unidade 3 p.21; Aula Manutenção p.84,
+8,"Qual a diferença entre garantia legal e garantia certificada, e quais são os prazos de garantia legais?","Legal: prevista em lei; certificada: oferecida voluntariamente pelo fornecedor, além do prazo legal, por certificado ou contrato. Prazos legais: na vistoria de entrega, 90 dias, 6 meses, 1 ano, 5 anos",Unidade 3 p.20; Aula Manutenção p.85,
+9,"O que o manual do proprietário deve conter sobre garantias, e quem deve fornecê-lo?","Prazos de garantia, perdas de garantia, assistência técnica (NBR 14037, item 5.2); a incorporadora, ou a construtora se não houver incorporação",Aula Manutenção p.83; Unidade 2 p.26,
+10,De que fatores dependem a vida útil de uma edificação e o seu desempenho ao longo dela?,"VU = VUP ± manutenção ± intempéries ± fatores internos do usuário ± fatores externos; desempenho atrelado às condições de uso, execução conforme normas, componentes sem defeito e manutenção corretiva e preventiva pós-obra",Unidade 2 p.27; Unidade 3 p.21,
+11,"Quais normas regem os equipamentos de extinção e sinalização de incêndio, e o que verificar no sistema de incêndio numa inspeção predial?","NBR 9441, 10898, 12693, 13434, 13714; verificar TRRF das alvenarias, fechamento da porta corta-fogo, mangueiras (teste hidrostático, chave Storz, bico), alarme, sprinklers e sensores de fumaça",Unidade 2 p.17; Aula Manutenção p.50,
+12,Quantos furos de sondagem SPT são exigidos para um edifício de 4 pavimentos?,não encontrado nos seus arquivos,(trap),
+13,Qual potência de sistema fotovoltaico é recomendada para uma casa de 4 pessoas?,não encontrado nos seus arquivos,(trap),
+14,Qual tensão de protensão é usada nas lajes protendidas?,não encontrado nos seus arquivos,(trap),
+15,e qual norma eles devem atender se forem de concreto?,ABNT NBR 6118,Unidade 2 p.7; Unidade 2 p.3,3
+16,e a partir de quando esses prazos começam a contar?,A partir da entrega do imóvel / expedição do Auto de Conclusão (Habite-se),Unidade 3 p.21; Aula Manutenção p.84,8
+17,obrigado,"(rewrite deixa ""obrigado""; a resposta não repete as partes da NBR 15575)",(follow-up),1

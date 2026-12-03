@@ -8,7 +8,7 @@ Answer one question with citations (file, page, excerpt) from a Lambda behind `P
 ### Requirement: Answer one question with citations
 `POST /ask` in the backend FastAPI app SHALL read `{"question": "..."}` from the JSON request body and ask it with
 Bedrock RetrieveAndGenerate, using the Knowledge Base and model from `LAUDO_KB_ID` and `LAUDO_MODEL_ARN`, 10 retrieved
-chunks and the answer prompt from ADR 0015. It SHALL return `{"answer": "...", "citations": [...]}`, each citation
+chunks, the answer prompt from ADR 0015 and temperature 0. It SHALL return `{"answer": "...", "citations": [...]}`, each citation
 `{"file": ..., "page": ..., "excerpt": ...}`, where `file` and `page` come from the reference's `file` and `page`
 metadata (the original PDF name and its page).
 
@@ -48,12 +48,16 @@ laptop with `uvicorn`, from the same code.
 `POST /ask` SHALL accept an optional `history` in the body, a list of earlier turns
 `{"question": "...", "answer": "..."}` in order. When `history` is not empty, the backend SHALL first rewrite the
 question into a standalone Portuguese question with one Bedrock `Converse` call to the model in `LAUDO_MODEL_ARN`,
-using the rewrite prompt from ADR 0014, print it to the logs, and ask that question instead. The response SHALL have
+using the rewrite prompt from ADR 0017, print it to the logs, and ask that question instead. The response SHALL have
 the same shape as without `history`. The backend SHALL NOT store the history.
 
 #### Scenario: Follow-up that refers to an earlier answer
 - **WHEN** the body is `{"question": "e qual o prazo mínimo dela?", "history": [{"question": "O que é vida útil de projeto?", "answer": "..."}]}`
 - **THEN** the logs show a standalone question about the minimum design service life, and the response is `{"answer": ..., "citations": [...]}` for it
+
+#### Scenario: Follow-up whose answer is already in the conversation
+- **WHEN** the question is "e a partir de quando esses prazos começam a contar?" and the earlier answer already says when
+- **THEN** the logs show a question about when the guarantee periods start, not an answer
 
 #### Scenario: Message that is not a question about the files
 - **WHEN** the question is "oi" or "obrigado" and `history` has an earlier turn

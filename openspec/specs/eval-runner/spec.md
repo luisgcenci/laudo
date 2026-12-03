@@ -6,14 +6,18 @@ Run the eval questions against the Knowledge Base and write each answer with its
 ## Requirements
 
 ### Requirement: Ask every eval question
-The runner SHALL read `evals/questions.csv` and ask each question with Bedrock RetrieveAndGenerate, using the Knowledge Base and model from `LAUDO_KB_ID` and `LAUDO_MODEL_ARN`, 10 retrieved chunks and the answer prompt from ADR 0015, with credentials from the `laudo-eval` AWS profile.
+The runner SHALL read `evals/questions.csv` and ask each question with Bedrock RetrieveAndGenerate, using the Knowledge Base and model from `LAUDO_KB_ID` and `LAUDO_MODEL_ARN`, 10 retrieved chunks, the answer prompt from ADR 0015 and temperature 0, with credentials from the `laudo-eval` AWS profile. With `--ids`, it SHALL ask only the listed rows plus any row a listed follow-up follows.
 
 #### Scenario: Run from the repo root
 - **WHEN** the user runs `uv run --env-file .env --with boto3 python evals/run.py`
 - **THEN** every question in `evals/questions.csv` is sent once, and its id and question are printed as progress
 
+#### Scenario: Run selected rows
+- **WHEN** the user runs `evals/run.py --ids 1,16`
+- **THEN** rows 1, 8 and 16 are asked (8 because 16 follows it), and the results file has only those rows
+
 ### Requirement: One results row per question
-The runner SHALL write `evals/results/<YYYY-MM-DD_HHMMSS>.csv` (UTF-8 with BOM) with the columns `id, question, answer, citations` and exactly one row per question.
+The runner SHALL write `evals/results/<YYYY-MM-DD_HHMMSS>.csv` (UTF-8 with BOM) with the columns `id, question, rewritten, answer, citations` and exactly one row per question.
 
 #### Scenario: Results file written
 - **WHEN** the run finishes
@@ -54,3 +58,17 @@ The runner SHALL show Bedrock's English fallback "Sorry, I am unable to assist y
 #### Scenario: Two expected sources
 - **WHEN** a question's `expected_source` is `Unidade 3 p.21; Aula Manutenção p.84`
 - **THEN** the answer is only correct if it uses both, and the `citations` cell is checked for both files
+
+### Requirement: Follow-up eval questions
+A row of `evals/questions.csv` with an id in `follows` SHALL be asked as a follow-up: the runner SHALL first rewrite
+its question with one Bedrock `Converse` call to the model in `LAUDO_MODEL_ARN`, using the rewrite prompt from ADR 0017
+at temperature 0 and the earlier row's question and answer from the same run as history, then ask the rewritten
+question. The rewritten question SHALL be written in the `rewritten` column; standalone rows leave it empty.
+
+#### Scenario: Follow-up row
+- **WHEN** row 15 ("e qual norma eles devem atender se forem de concreto?") follows row 3
+- **THEN** `rewritten` is a full question about the norm for concrete structural components, and the answer comes from asking it
+
+#### Scenario: Standalone row
+- **WHEN** a row has no `follows`
+- **THEN** no `Converse` call is made and `rewritten` is empty
