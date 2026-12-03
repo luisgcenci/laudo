@@ -28,17 +28,27 @@ refreshed when it has expired.
 
 ### Requirement: Ask a question and see its sources
 The web app SHALL send the question to `POST /ask` with the ID token from the login in the `Authorization` header
-when the user presses Enter or the arrow button, and show the answer followed by its sources as links, one per
-distinct file and page, written `file, p. X`. A citation without a page SHALL show `p. ?`. Excerpts SHALL NOT be shown.
-Shift+Enter SHALL add a new line instead of sending.
+when the user presses Enter or the arrow button, with every earlier question and answer of the conversation as
+`history`. It SHALL show the whole conversation, oldest first: each question, its answer, and that answer's sources
+as links, one per distinct file and page, written `file, p. X`. A citation without a page SHALL show `p. ?`. Excerpts
+SHALL NOT be shown. Shift+Enter SHALL add a new line instead of sending. The conversation SHALL only be kept on the
+page: a reload starts a new one.
 
 #### Scenario: Question covered by the files
 - **WHEN** the logged-in user types a question covered by the files and presses Enter
-- **THEN** the app shows the Portuguese answer and a link for each cited file and page
+- **THEN** the app shows the question, the Portuguese answer and a link for each cited file and page
+
+#### Scenario: Follow-up question
+- **WHEN** the user has one answer on screen and asks "e o prazo dele?"
+- **THEN** the request has the first question and answer as `history`, and the page shows both turns, each with its own links
+
+#### Scenario: Short conversation
+- **WHEN** the conversation is shorter than the page
+- **THEN** it sits at the bottom, right above the question box, and each new turn pushes the older ones up
 
 #### Scenario: Same page cited twice
-- **WHEN** two citations have the same file and page
-- **THEN** the app shows one link for them
+- **WHEN** two citations of one answer have the same file and page
+- **THEN** the app shows one link for them under that answer
 
 #### Scenario: New line in the question
 - **WHEN** the user presses Shift+Enter in the question box
@@ -46,11 +56,11 @@ Shift+Enter SHALL add a new line instead of sending.
 
 #### Scenario: Question not covered by the files
 - **WHEN** the API answers "Não encontrado nos seus arquivos."
-- **THEN** the app shows that text and no links
+- **THEN** the app shows that text and no links under it
 
 #### Scenario: Waiting for the answer
 - **WHEN** the question has been sent and no answer has arrived yet
-- **THEN** the app shows "Buscando nos seus arquivos..." and the arrow button is disabled
+- **THEN** the question box is empty, the question is shown at the bottom with "Buscando nos seus arquivos..." under it, and the arrow button is disabled
 
 ### Requirement: Switch between light and dark
 The web app SHALL show a "Claro | Escuro" pill with sun and moon icons at the bottom of the left sidebar after login. The login page SHALL
@@ -111,8 +121,9 @@ viewer SHALL show the files again.
 - **THEN** the files are shown again
 
 ### Requirement: Open a source from the chat
-Clicking a source link SHALL call `GET /documents/<file>` with the ID token and show the file in the same viewer as
-the "Dados" page, on top of the chat, at the cited page. Closing the viewer SHALL show the chat with the same answer.
+Clicking a source link under any answer SHALL call `GET /documents/<file>` with the ID token and show the file in the
+same viewer as the "Dados" page, on top of the chat, at the cited page. Closing the viewer SHALL show the same
+conversation.
 
 #### Scenario: Open a cited page
 - **WHEN** the user clicks `Unidade 1.pdf, p. 3` under an answer
@@ -120,4 +131,4 @@ the "Dados" page, on top of the chat, at the cited page. Closing the viewer SHAL
 
 #### Scenario: Close the viewer
 - **WHEN** the user closes the viewer
-- **THEN** the chat shows the same question's answer and links
+- **THEN** the chat shows the same conversation, with every question, answer and link
