@@ -144,6 +144,9 @@ Try it at http://localhost:8000/docs, or from another terminal:
 ```bash
 curl -X POST localhost:8000/ask -H "content-type: application/json" \
   -d '{"question": "Qual a abertura máxima de fissura admitida?"}'
+# A follow-up: send the earlier turns as "history"
+curl -X POST localhost:8000/ask -H "content-type: application/json" \
+  -d '{"question": "e qual norma vale para concreto?", "history": [{"question": "Qual a abertura máxima de fissura admitida?", "answer": "0,6 mm."}]}'
 ```
 
 There's no login locally: Cognito is checked by API Gateway, which isn't in front of it. The web app still calls the
@@ -167,6 +170,9 @@ TOKEN=$(aws cognito-idp initiate-auth --region eu-central-1 --auth-flow USER_PAS
   --query AuthenticationResult.IdToken --output text)
 curl -X POST <ask_url> -H "Authorization: $TOKEN" -H "content-type: application/json" \
   -d '{"question": "Qual a abertura máxima de fissura admitida?"}'
+# A follow-up: send the earlier turns as "history"
+curl -X POST <ask_url> -H "Authorization: $TOKEN" -H "content-type: application/json" \
+  -d '{"question": "e qual norma vale para concreto?", "history": [{"question": "Qual a abertura máxima de fissura admitida?", "answer": "0,6 mm."}]}'
 ```
 
 ### 7. Deploy

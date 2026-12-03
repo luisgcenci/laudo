@@ -20,9 +20,33 @@ $output_format_instructions$"""
 BEDROCK_FALLBACK = "Sorry, I am unable to assist you with this request."
 NOT_FOUND = "Não encontrado nos seus arquivos."
 
-client = boto3.client("bedrock-agent-runtime")
+# Rewrite prompt v1, from docs/adr/0013
+REWRITE_PROMPT = """Reescreva a última pergunta do usuário como uma pergunta completa e independente, em português, usando a conversa anterior apenas para entender a que ela se refere. Se ela já for completa, devolva-a sem mudanças. Responda somente com a pergunta."""
 
-def ask(question):
+client = boto3.client("bedrock-agent-runtime")
+# Plain model calls (Converse), for the rewrite.
+runtime = boto3.client("bedrock-runtime")
+
+
+# Turns a follow-up like "e o prazo dele?" into a full question, so the search knows what "dele" is.
+def rewrite(question, history):
+    conversation = ""
+    for turn in history:
+        conversation += f"Usuário: {turn.question}\nAssistente: {turn.answer}\n"
+    conversation += f"Usuário: {question}"
+    response = runtime.converse(
+        modelId=MODEL_ARN,
+        system=[{"text": REWRITE_PROMPT}],
+        messages=[{"role": "user", "content": [{"text": conversation}]}],
+        inferenceConfig={"temperature": 0},
+    )
+    return response["output"]["message"]["content"][0]["text"]
+
+
+def ask(question, history):
+    if history:
+        question = rewrite(question, history)
+        print(f"Rewritten question: {question}")
     response = client.retrieve_and_generate(
         input={"text": question},
         retrieveAndGenerateConfiguration={

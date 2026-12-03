@@ -43,3 +43,22 @@ laptop with `uvicorn`, from the same code.
 #### Scenario: Run locally
 - **WHEN** the developer runs the app with `uvicorn` and `curl -X POST localhost:8000/ask -d '{"question": "..."}'`
 - **THEN** the response is 200 with `{"answer": ..., "citations": [...]}`, as from the deployed API
+
+### Requirement: Follow-up questions with history
+`POST /ask` SHALL accept an optional `history` in the body, a list of earlier turns
+`{"question": "...", "answer": "..."}` in order. When `history` is not empty, the backend SHALL first rewrite the
+question into a standalone Portuguese question with one Bedrock `Converse` call to the model in `LAUDO_MODEL_ARN`,
+using rewrite prompt v1 from ADR 0013, print it to the logs, and ask that question instead. The response SHALL have
+the same shape as without `history`. The backend SHALL NOT store the history.
+
+#### Scenario: Follow-up that refers to an earlier answer
+- **WHEN** the body is `{"question": "e qual o prazo mínimo dela?", "history": [{"question": "O que é vida útil de projeto?", "answer": "..."}]}`
+- **THEN** the logs show a standalone question about the minimum design service life, and the response is `{"answer": ..., "citations": [...]}` for it
+
+#### Scenario: No history
+- **WHEN** the body has no `history`, or an empty one
+- **THEN** no `Converse` call is made and the question goes to RetrieveAndGenerate as it is
+
+#### Scenario: Turn without an answer
+- **WHEN** a turn in `history` has no `answer`
+- **THEN** the response is 422 and Bedrock is not called
