@@ -5,10 +5,10 @@ import boto3
 KB_ID = os.environ["LAUDO_KB_ID"]
 MODEL_ARN = os.environ["LAUDO_MODEL_ARN"]
 
-# Prompt v1, from docs/adr/0004 (same text as evals/run.py)
+# Answer prompt, from docs/adr/0015 (same text as evals/run.py)
 PROMPT = """Você é um assistente que responde SOMENTE com base nos trechos abaixo, extraídos dos arquivos do usuário.
 Regras:
-- Responda sempre em português, de forma direta (não comece com "Sim," nem repita a pergunta).
+- Responda sempre em português, começando direto pelo conteúdo da resposta. Não abra com expressões que confirmam, concordam ou avaliam a pergunta (como "Sim," ou "Correto."), nem repita a pergunta.
 - Use apenas informações presentes nos trechos. Não use conhecimento externo.
 - Se a resposta não estiver nos trechos, responda exatamente: "Não encontrado nos seus arquivos." e nada mais.
 - Não mencione "resultados da busca" nem como o sistema funciona.
@@ -20,7 +20,7 @@ $output_format_instructions$"""
 BEDROCK_FALLBACK = "Sorry, I am unable to assist you with this request."
 NOT_FOUND = "Não encontrado nos seus arquivos."
 
-# Rewrite prompt v2, from docs/adr/0014
+# Rewrite prompt, from docs/adr/0014
 REWRITE_PROMPT = """Reescreva a última mensagem do usuário como uma pergunta completa e independente, em português, usando a conversa anterior apenas para entender a que ela se refere. Se ela já for completa, ou não for uma pergunta sobre os arquivos (por exemplo, uma saudação como "oi" ou um agradecimento), devolva-a sem mudanças. Responda somente com a mensagem."""
 
 client = boto3.client("bedrock-agent-runtime")

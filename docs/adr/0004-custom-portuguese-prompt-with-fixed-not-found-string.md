@@ -1,7 +1,7 @@
 # 0004. Custom Portuguese prompt with a fixed not-found string
 
 - Date: 2026-11-26
-- Status: accepted
+- Status: superseded by 0015
 
 ## Context
 
@@ -15,7 +15,7 @@ The default Bedrock prompt let Haiku start with "Sim," and refuse in English ("S
 
 ## Decision
 
-Use this prompt (v1) as the Bedrock prompt template, with the exact not-found string:
+Use this prompt as the Bedrock prompt template, with the exact not-found string:
 
 ```
 Você é um assistente que responde SOMENTE com base nos trechos abaixo, extraídos dos arquivos do usuário.
@@ -31,4 +31,4 @@ $output_format_instructions$
 
 ## Evidence
 
-Failures seen in the 2026-11-26 baseline. Not yet re-tested with prompt v1.
+Failures seen in the 2026-11-26 baseline. Not yet re-tested with this prompt.

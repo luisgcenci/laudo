@@ -11,8 +11,8 @@ One file per decision. Read **Current setup** for what runs today; read an ADR f
 | Retrieval + generation | Bedrock KB `RetrieveAndGenerate` | [0001](0001-use-bedrock-knowledge-base-retrieve-and-generate.md) |
 | Generation model | Claude Haiku 4.5 (EU inference profile) | [0002](0002-use-claude-haiku-4-5-for-generation.md) |
 | Top-k (chunks retrieved) | 10 | [0003](0003-retrieve-10-chunks.md) |
-| Prompt version | v1 (text in ADR 0004) | [0004](0004-custom-portuguese-prompt-with-fixed-not-found-string.md) |
-| Follow-up questions | Client sends the full history; Haiku (`Converse`) rewrites the question with rewrite prompt v2 (text in ADR 0014) before `RetrieveAndGenerate`; nothing stored | [0013](0013-own-conversation-history-and-rewrite-follow-ups.md), [0014](0014-rewrite-prompt-v2-leave-non-questions-unchanged.md) |
+| Answer prompt | text in ADR 0015 (same not-found string as ADR 0004) | [0015](0015-answer-prompt-no-openers.md) |
+| Follow-up questions | Client sends the full history; Haiku (`Converse`) rewrites the question with the rewrite prompt (text in ADR 0014) before `RetrieveAndGenerate`; nothing stored | [0013](0013-own-conversation-history-and-rewrite-follow-ups.md), [0014](0014-rewrite-prompt-leave-non-questions-unchanged.md) |
 | Indexed unit | One PDF per page under `pages/` in the documents bucket, original file + page in metadata; default chunking | [0012](0012-index-one-file-per-pdf-page.md) |
 | Vector store | Amazon S3 Vectors (eu-central-1), index `laudo-docs` in bucket `laudo-vectors-<account id>`, in Terraform | [0008](0008-own-s3-vectors-index-in-terraform.md) |
 | Compute | One Lambda `laudo-api` (Python 3.13) running a FastAPI app, behind HTTP API `POST /{proxy+}` with Cognito JWT auth; Kubernetes ruled out | [0005](0005-no-kubernetes.md), [0011](0011-serve-the-api-from-one-fastapi-lambda.md) |
@@ -32,7 +32,7 @@ One file per decision. Read **Current setup** for what runs today; read an ADR f
 - [0001. Use Bedrock Knowledge Base RetrieveAndGenerate](0001-use-bedrock-knowledge-base-retrieve-and-generate.md): accepted
 - [0002. Use Claude Haiku 4.5 for generation](0002-use-claude-haiku-4-5-for-generation.md): accepted
 - [0003. Retrieve 10 chunks per question](0003-retrieve-10-chunks.md): accepted
-- [0004. Custom Portuguese prompt with a fixed not-found string](0004-custom-portuguese-prompt-with-fixed-not-found-string.md): accepted
+- [0004. Custom Portuguese prompt with a fixed not-found string](0004-custom-portuguese-prompt-with-fixed-not-found-string.md): superseded by 0015
 - [0005. Do not use Kubernetes](0005-no-kubernetes.md): accepted
 - [0006. Use Amazon S3 Vectors as the vector store](0006-use-s3-vectors-as-vector-store.md): superseded by 0008
 - [0007. Deploy with Terraform](0007-deploy-with-terraform.md): accepted
@@ -42,4 +42,5 @@ One file per decision. Read **Current setup** for what runs today; read an ADR f
 - [0011. Serve the API from one FastAPI Lambda](0011-serve-the-api-from-one-fastapi-lambda.md): accepted
 - [0012. Index one file per PDF page](0012-index-one-file-per-pdf-page.md): accepted
 - [0013. Own the conversation history and rewrite follow-ups](0013-own-conversation-history-and-rewrite-follow-ups.md): accepted
-- [0014. Rewrite prompt v2: leave non-questions unchanged](0014-rewrite-prompt-v2-leave-non-questions-unchanged.md): accepted
+- [0014. Rewrite prompt: leave non-questions unchanged](0014-rewrite-prompt-leave-non-questions-unchanged.md): accepted
+- [0015. Answer prompt: start with the content, no agreement openers](0015-answer-prompt-no-openers.md): accepted

@@ -7,10 +7,10 @@ import boto3
 KB_ID = os.environ["LAUDO_KB_ID"]
 MODEL_ARN = os.environ["LAUDO_MODEL_ARN"]
 
-# Prompt v1, from docs/adr/0004
+# Answer prompt, from docs/adr/0015
 PROMPT = """Você é um assistente que responde SOMENTE com base nos trechos abaixo, extraídos dos arquivos do usuário.
 Regras:
-- Responda sempre em português, de forma direta (não comece com "Sim," nem repita a pergunta).
+- Responda sempre em português, começando direto pelo conteúdo da resposta. Não abra com expressões que confirmam, concordam ou avaliam a pergunta (como "Sim," ou "Correto."), nem repita a pergunta.
 - Use apenas informações presentes nos trechos. Não use conhecimento externo.
 - Se a resposta não estiver nos trechos, responda exatamente: "Não encontrado nos seus arquivos." e nada mais.
 - Não mencione "resultados da busca" nem como o sistema funciona.

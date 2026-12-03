@@ -11,16 +11,16 @@ older than 24h must still continue (and will be saved later), so the history can
 ## Options considered
 
 - Bedrock sessions (`sessionId` on `RetrieveAndGenerate`): about 3 lines, Bedrock rewrites follow-ups; history hidden from us and gone after 24h
-- Our own history + one `Converse` call to rewrite the follow-up, then `RetrieveAndGenerate` as before: history ours, citations and prompt v1 unchanged; one extra cheap call per follow-up; the answer step doesn't see the history
+- Our own history + one `Converse` call to rewrite the follow-up, then `RetrieveAndGenerate` as before: history ours, citations and the answer prompt unchanged; one extra cheap call per follow-up; the answer step doesn't see the history
 - `Retrieve` + `Converse` with the full history: the answer sees the history, exact tokens; still needs the rewrite for retrieval, own citations, supersedes 0001
 - Sending a window or summary of the history instead of all of it: cheaper on long chats, but no data yet that chats get long
 
 ## Decision
 
-The client sends the full history with each `/ask`; when it's not empty, Haiku rewrites the question with rewrite
-prompt v1 below, and `RetrieveAndGenerate` answers the rewritten question.
+The client sends the full history with each `/ask`; when it's not empty, Haiku rewrites the question with the rewrite
+prompt below, and `RetrieveAndGenerate` answers the rewritten question.
 
-Rewrite prompt v1 (system):
+Rewrite prompt (system):
 "Reescreva a última pergunta do usuário como uma pergunta completa e independente, em português, usando a conversa
 anterior apenas para entender a que ela se refere. Se ela já for completa, devolva-a sem mudanças. Responda
 somente com a pergunta."

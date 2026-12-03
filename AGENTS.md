@@ -47,7 +47,7 @@ answers exactly "Não encontrado nos seus arquivos." when the answer isn't there
 3. Never edit an accepted ADR. Write a new one and change only the old one's status line to
    `superseded by NNNN`.
 4. In the same change, add the ADR to the list in `docs/adr/README.md` and update its **Current setup** table
-   if the change affects it (model, top-k, prompt version, vector store, ...).
+   if the change affects it (model, top-k, prompt (by its ADR), vector store, ...).
 5. If a code change contradicts an accepted ADR (e.g. a different model ARN default, a new vector store),
    stop and propose a superseding ADR instead of silently changing it.
-6. Changing the prompt means a new ADR with the new prompt version, and updating the Current setup table.
+6. Changing the prompt means a new ADR with the new prompt text, and updating the Current setup table.
