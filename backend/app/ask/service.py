@@ -22,7 +22,6 @@ NOT_FOUND = "Não encontrado nos seus arquivos."
 
 client = boto3.client("bedrock-agent-runtime")
 
-
 def ask(question):
     response = client.retrieve_and_generate(
         input={"text": question},
@@ -36,11 +35,14 @@ def ask(question):
             },
         },
     )
+
     answer = response["output"]["text"]
+
     if answer == BEDROCK_FALLBACK:
         return {"answer": NOT_FOUND, "citations": []}
 
     citations = []
+
     for citation in response["citations"]:
         for ref in citation["retrievedReferences"]:
             # The original file and page, from the page copy's .metadata.json (backend/scripts/split_pages.py).
@@ -50,4 +52,5 @@ def ask(question):
                 "page": int(page) if page else None,
                 "excerpt": ref["content"]["text"],
             })
+
     return {"answer": answer, "citations": citations}

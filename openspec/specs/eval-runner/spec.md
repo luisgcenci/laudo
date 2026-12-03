@@ -20,7 +20,7 @@ The runner SHALL write `evals/results/<YYYY-MM-DD_HHMMSS>.csv` (UTF-8 with BOM) 
 - **THEN** a new timestamped CSV exists in `evals/results/` and its path is printed
 
 ### Requirement: Citations with file, page and excerpt
-The `citations` cell SHALL list every retrieved reference behind the answer, one per line, as `[n] file, p. X: "excerpt"`, numbered from 1 in the order Bedrock returns them. `file` is the last part of the S3 URI and `X` is the page from `x-amz-bedrock-kb-document-page-number`.
+The `citations` cell SHALL list every retrieved reference behind the answer, one per line, as `[n] file, p. X: "excerpt"`, numbered from 1 in the order Bedrock returns them. `file` and `X` come from the reference's `file` and `page` metadata (the original PDF name and its page).
 
 #### Scenario: Answer with sources
 - **WHEN** Bedrock returns citations for an answer
