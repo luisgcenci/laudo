@@ -31,7 +31,8 @@ answers exactly "Não encontrado nos seus arquivos." when the answer isn't there
 - How to set up and run everything: README.md, "Local development setup". Keep it in sync when a change adds a
   tool, env var, profile or command.
 - AWS profiles: `laudo-eval` (Bedrock only, for `evals/run.py` and the backend locally) and `laudo-infra` (Terraform, deploys, uploads).
-- Backend: FastAPI app in `backend/app/`, one folder per feature (`router.py` + `service.py`), run locally with
+- Backend: FastAPI app in `backend/app/`, one folder per feature (`router.py` → `service.py` → `repository.py` if it owns a database, `schemas.py`;
+  other features only through their `service.py`; clients wired with `Depends`, see docs/adr/0019), run locally with
   `uvicorn`; `backend/build.sh` packages it for the `laudo-api` Lambda. One-off scripts run by hand (e.g.
   `split_pages.py`) go in `backend/scripts/`, outside `app/`, so they aren't in the Lambda.
 - No test suite. Checks: `bun run build` (frontend), `backend/build.sh` + `terraform plan` (infra),

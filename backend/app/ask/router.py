@@ -1,23 +1,11 @@
-from fastapi import APIRouter
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends
 
 from app.ask import service
+from app.ask.schemas import AskRequest
 
 router = APIRouter()
 
 
-# One earlier question and its answer, from the conversation so far.
-class Turn(BaseModel):
-    question: str
-    answer: str
-
-
-# The request body. FastAPI returns 422 if "question" is missing, or a turn in "history" is incomplete.
-class AskRequest(BaseModel):
-    question: str
-    history: list[Turn] = []
-
-
 @router.post("/ask")
-def ask(request: AskRequest):
-    return service.ask(request.question, request.history)
+def ask(request: AskRequest, client=Depends(service.bedrock_agent), runtime=Depends(service.bedrock_runtime)):
+    return service.ask(request.question, request.history, client, runtime)

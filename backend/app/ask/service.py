@@ -1,4 +1,5 @@
 import os
+from functools import cache
 
 import boto3
 
@@ -23,13 +24,21 @@ NOT_FOUND = "Não encontrado nos seus arquivos."
 # Rewrite prompt, from docs/adr/0017
 REWRITE_PROMPT = """Sua única tarefa é reescrever a última mensagem do usuário como uma pergunta completa e independente, em português, para que ela possa ser buscada sem a conversa. Use a conversa anterior apenas para entender a que a mensagem se refere. Nunca responda à mensagem nem acrescente informações da conversa. Se ela já for completa, ou não for uma pergunta sobre os arquivos (como uma saudação ou um agradecimento), devolva-a sem mudanças. Responda somente com a mensagem reescrita."""
 
-client = boto3.client("bedrock-agent-runtime")
+# The Bedrock clients, given to the route with Depends (docs/adr/0019), so a test can swap them for fakes with
+# app.dependency_overrides. @cache makes each one once, on first use, and returns that same one after.
+@cache
+def bedrock_agent():
+    return boto3.client("bedrock-agent-runtime")
+
+
 # Plain model calls (Converse), for the rewrite.
-runtime = boto3.client("bedrock-runtime")
+@cache
+def bedrock_runtime():
+    return boto3.client("bedrock-runtime")
 
 
 # Turns a follow-up like "e o prazo dele?" into a full question, so the search knows what "dele" is.
-def rewrite(question, history):
+def rewrite(question, history, runtime):
     conversation = ""
     for turn in history:
         conversation += f"Usuário: {turn.question}\nAssistente: {turn.answer}\n"
@@ -43,9 +52,9 @@ def rewrite(question, history):
     return response["output"]["message"]["content"][0]["text"]
 
 
-def ask(question, history):
+def ask(question, history, client, runtime):
     if history:
-        question = rewrite(question, history)
+        question = rewrite(question, history, runtime)
         print(f"Rewritten question: {question}")
     response = client.retrieve_and_generate(
         input={"text": question},

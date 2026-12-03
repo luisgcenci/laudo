@@ -12,7 +12,7 @@ Decisions so far are in [docs/adr/](docs/adr/README.md).
 |---|---|
 | `openspec/` | living specs (`specs/`) and changes, active and archived (`changes/`) |
 | `docs/adr/` | architecture decisions + current setup |
-| `backend/` | the API: a FastAPI app in `app/` (one folder per feature) that runs in the `laudo-api` Lambda; `build.sh` packages it; `scripts/` holds scripts run by hand (not in the Lambda) |
+| `backend/` | the API: a FastAPI app in `app/` (one folder per feature: router, service, repository, schemas; ADR 0019) that runs in the `laudo-api` Lambda; `build.sh` packages it; `scripts/` holds scripts run by hand (not in the Lambda) |
 | `frontend/` | the web app (React + Vite + Mantine, TypeScript, Bun) |
 | `infra/` | Terraform for everything in AWS |
 | `evals/` | eval questions, `run.py`, and the first manual baseline (Haiku 4.5 vs Nova Pro) |
