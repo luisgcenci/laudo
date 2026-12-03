@@ -7,7 +7,8 @@ resource "aws_iam_role" "api" {
   })
 }
 
-# Same Bedrock permissions as laudo-eval, listing and reading (not changing) the documents bucket, plus writing its own logs.
+# Same Bedrock permissions as laudo-eval, listing and reading (not changing) the documents bucket, saving and reading
+# conversations, plus writing its own logs.
 resource "aws_iam_role_policy" "api" {
   name = "laudo-api"
   role = aws_iam_role.api.id
@@ -38,6 +39,11 @@ resource "aws_iam_role_policy" "api" {
         Effect   = "Allow"
         Action   = "s3:GetObject"
         Resource = "${aws_s3_bucket.documents.arn}/*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["dynamodb:PutItem", "dynamodb:Query"]
+        Resource = aws_dynamodb_table.conversations.arn
       },
       {
         Effect   = "Allow"
