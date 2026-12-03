@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { fetchAuthSession } from 'aws-amplify/auth'
-import { ActionIcon, Anchor, Box, Container, Group, Loader, Paper, Stack, Text, Textarea } from '@mantine/core'
+import { ActionIcon, Anchor, Box, Button, Container, Group, Loader, Paper, Stack, Text, Textarea } from '@mantine/core'
 import DocumentViewer, { documentUrl } from './DocumentViewer'
 
 // What POST /ask returns (see the ask-lambda spec).
@@ -89,6 +89,15 @@ export default function AiChat() {
       </Box>
 
       <Container size="sm" w="100%" pb="md">
+        {/* Empties the conversation, so the next question goes with no history. Disabled while loading: the
+            answer would be added to the old turns and bring them back. */}
+        {turns.length > 0 && (
+          <Group justify="flex-end" pt="xs">
+            <Button variant="subtle" size="xs" disabled={!!pending} onClick={() => setTurns([])}>
+              Nova conversa
+            </Button>
+          </Group>
+        )}
         <form onSubmit={ask}>
           <Textarea
             pt="md"
