@@ -48,7 +48,7 @@ both permission sets:
 
 | profile | can | used by |
 |---|---|---|
-| `laudo-eval` | Bedrock only (retrieve and generate on the Knowledge Base) | `evals/run.py`, the backend locally |
+| `laudo-eval` | Bedrock (retrieve and generate on the Knowledge Base), the conversations table, and `s3:ListBucket` on the documents bucket (for `GET /documents`) | `evals/run.py`, the backend locally |
 | `laudo-infra` | the resources in `infra/` | Terraform, deploys, uploads |
 
 Create each profile with `aws configure sso` (SSO region and default region `eu-central-1`, profile names exactly
@@ -157,6 +157,8 @@ curl localhost:8000/conversations -H "Authorization: $TOKEN"
 curl localhost:8000/conversations/<id> -H "Authorization: $TOKEN"
 # Delete it for good (204; 404 if it isn't yours)
 curl -X DELETE localhost:8000/conversations/<id> -H "Authorization: $TOKEN"
+# The files, plus used_bytes (whole bucket, pages/ included) and max_bytes (the 10 GB cap)
+curl localhost:8000/documents -H "Authorization: $TOKEN"
 ```
 
 There's no login locally: Cognito is checked by API Gateway, which isn't in front of it. The web app still calls the
