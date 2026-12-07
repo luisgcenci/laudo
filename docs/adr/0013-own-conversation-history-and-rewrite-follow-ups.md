@@ -1,7 +1,7 @@
 # 0013. Own the conversation history and rewrite follow-ups
 
 - Date: 2026-12-03
-- Status: accepted
+- Status: superseded by 0020
 
 ## Context
 

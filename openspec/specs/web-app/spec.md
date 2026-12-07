@@ -28,8 +28,8 @@ refreshed when it has expired.
 
 ### Requirement: Ask a question and see its sources
 The web app SHALL send the question to `POST /ask` with the ID token from the login in the `Authorization` header
-when the user presses Enter or the arrow button, with every earlier question and answer of the conversation as
-`history`. It SHALL show the whole conversation, oldest first: each question, its answer, and that answer's sources
+when the user presses Enter or the arrow button, with the
+`conversation_id` of the conversation (see "Keep the conversation id"), not its earlier turns. It SHALL show the whole conversation, oldest first: each question, its answer, and that answer's sources
 as links, one per distinct file and page, written `file, p. X`. A citation without a page SHALL show `p. ?`. Excerpts
 SHALL NOT be shown. Shift+Enter SHALL add a new line instead of sending. The conversation SHALL only be kept on the
 page: a reload starts a new one.
@@ -40,7 +40,7 @@ page: a reload starts a new one.
 
 #### Scenario: Follow-up question
 - **WHEN** the user has one answer on screen and asks "e o prazo dele?"
-- **THEN** the request has the first question and answer as `history`, and the page shows both turns, each with its own links
+- **THEN** the request has the first answer's `conversation_id` and no `history`, and the page shows both turns, each with its own links
 
 #### Scenario: Short conversation
 - **WHEN** the conversation is shorter than the page
@@ -134,11 +134,11 @@ conversation.
 - **THEN** the chat shows the same conversation, with every question, answer and link
 
 ### Requirement: Start a new conversation
-The ask page SHALL show a "Nova conversa" button above the question input when the conversation has at least one turn. Clicking it SHALL empty the conversation, so the next question is sent with an empty `history`. The button SHALL be disabled while an answer is loading.
+The ask page SHALL show a "Nova conversa" button above the question input when the conversation has at least one turn. Clicking it SHALL empty the conversation, so the next question starts a new conversation (no `conversation_id`). The button SHALL be disabled while an answer is loading.
 
 #### Scenario: Start over
 - **WHEN** the conversation has turns and the user clicks "Nova conversa"
-- **THEN** the turns disappear, the button hides, and the next question is sent with `history: []`
+- **THEN** the turns disappear, the button hides, and the next question is sent without `conversation_id`
 
 #### Scenario: Answer loading
 - **WHEN** a question is waiting for its answer

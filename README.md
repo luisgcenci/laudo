@@ -147,9 +147,9 @@ Try it at http://localhost:8000/docs, or from another terminal:
 TOKEN="x.$(printf '{"sub":"local-test"}' | base64).x"
 curl -X POST localhost:8000/ask -H "content-type: application/json" -H "Authorization: $TOKEN" \
   -d '{"question": "Qual a abertura máxima de fissura admitida?"}'
-# A follow-up: the conversation_id the first answer returned, and the earlier turns as "history"
+# A follow-up: the conversation_id the first answer returned; the backend reads the earlier turns from the table
 curl -X POST localhost:8000/ask -H "content-type: application/json" -H "Authorization: $TOKEN" \
-  -d '{"question": "e qual norma vale para concreto?", "conversation_id": "<id>", "history": [{"question": "Qual a abertura máxima de fissura admitida?", "answer": "0,6 mm."}]}'
+  -d '{"question": "e qual norma vale para concreto?", "conversation_id": "<id>"}'
 ```
 
 There's no login locally: Cognito is checked by API Gateway, which isn't in front of it. The web app still calls the
@@ -175,9 +175,9 @@ TOKEN=$(aws cognito-idp initiate-auth --region eu-central-1 --auth-flow USER_PAS
   --query AuthenticationResult.IdToken --output text)
 curl -X POST <ask_url> -H "Authorization: $TOKEN" -H "content-type: application/json" \
   -d '{"question": "Qual a abertura máxima de fissura admitida?"}'
-# A follow-up: send the earlier turns as "history"
+# A follow-up: the conversation_id the first answer returned
 curl -X POST <ask_url> -H "Authorization: $TOKEN" -H "content-type: application/json" \
-  -d '{"question": "e qual norma vale para concreto?", "history": [{"question": "Qual a abertura máxima de fissura admitida?", "answer": "0,6 mm."}]}'
+  -d '{"question": "e qual norma vale para concreto?", "conversation_id": "<id>"}'
 ```
 
 ### 7. Deploy

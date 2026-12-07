@@ -7,13 +7,16 @@ from app.conversations import repository
 conversations_table = repository.conversations_table
 
 
-# Saves one question and its answer, and returns the conversation's id.
-def save_turn(table, user, conversation_id, question, answer, citations):
+# The earlier questions and answers, oldest first, for rewriting a follow-up (citations aren't needed for that).
+def get_history(table, conversation_id):
+    return [{"question": t["question"], "answer": t["answer"]} for t in repository.get_turns(table, conversation_id)]
+
+
+# Saves one question and its answer as turn `number`, and returns the conversation's id.
+def save_turn(table, user, conversation_id, number, question, answer, citations):
     # No id yet: this is the first question, so the conversation starts here.
     if not conversation_id:
         conversation_id = str(uuid.uuid4())
         repository.put_meta(table, conversation_id, question[:60], datetime.now(timezone.utc).isoformat(), user)
-    # Numbered from what's saved, not from the history the client sent: a short history must not overwrite a turn.
-    number = repository.count_turns(table, conversation_id) + 1
     repository.put_turn(table, conversation_id, number, question, answer, citations)
     return conversation_id

@@ -39,12 +39,8 @@ export default function AiChat() {
     const response = await fetch(import.meta.env.VITE_ASK_URL, {
       method: 'POST',
       headers: { Authorization: token, 'Content-Type': 'application/json' },
-      // Earlier turns without their citations: the backend only needs the text to understand a follow-up.
-      body: JSON.stringify({
-        question: asked,
-        history: turns.map((t) => ({ question: t.question, answer: t.answer })),
-        conversation_id: conversationId,
-      }),
+      // Only the id: the backend reads the earlier turns from the saved conversation.
+      body: JSON.stringify({ question: asked, conversation_id: conversationId }),
     })
     const { conversation_id, ...result }: AskResponse & { conversation_id: string } = await response.json()
     setConversationId(conversation_id)
@@ -96,7 +92,7 @@ export default function AiChat() {
       </Box>
 
       <Container size="sm" w="100%" pb="md">
-        {/* Empties the conversation, so the next question goes with no history and starts a new saved one.
+        {/* Empties the conversation, so the next question starts a new saved one.
             Disabled while loading: the answer would be added to the old turns and bring them back. */}
         {turns.length > 0 && (
           <Group justify="flex-end" pt="xs">

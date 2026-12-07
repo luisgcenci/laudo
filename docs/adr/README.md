@@ -13,7 +13,7 @@ One file per decision. Read **Current setup** for what runs today; read an ADR f
 | Top-k (chunks retrieved) | 10 | [0003](0003-retrieve-10-chunks.md) |
 | Answer prompt | text in ADR 0015 (same not-found string as ADR 0004) | [0015](0015-answer-prompt-no-openers.md) |
 | Answer temperature | 0 | [0016](0016-answer-at-temperature-zero.md) |
-| Follow-up questions | Client sends the full history; Haiku (`Converse`) rewrites the question with the rewrite prompt (text in ADR 0017) before `RetrieveAndGenerate`; nothing stored | [0013](0013-own-conversation-history-and-rewrite-follow-ups.md), [0017](0017-rewrite-only-rephrases-never-answers.md) |
+| Follow-up questions | Client sends `conversation_id`; the backend reads the turns from `laudo-conversations` and Haiku (`Converse`) rewrites the question with the rewrite prompt (text in ADR 0017) before `RetrieveAndGenerate` | [0020](0020-read-history-from-the-conversations-table.md), [0017](0017-rewrite-only-rephrases-never-answers.md) |
 | Indexed unit | One PDF per page under `pages/` in the documents bucket, original file + page in metadata; default chunking | [0012](0012-index-one-file-per-pdf-page.md) |
 | Vector store | Amazon S3 Vectors (eu-central-1), index `laudo-docs` in bucket `laudo-vectors-<account id>`, in Terraform | [0008](0008-own-s3-vectors-index-in-terraform.md) |
 | Compute | One Lambda `laudo-api` (Python 3.13) running a FastAPI app, behind HTTP API `POST /{proxy+}` with Cognito JWT auth; Kubernetes ruled out | [0005](0005-no-kubernetes.md), [0011](0011-serve-the-api-from-one-fastapi-lambda.md) |
@@ -44,10 +44,11 @@ One file per decision. Read **Current setup** for what runs today; read an ADR f
 - [0010. Use Amplify Auth for login in the web app](0010-use-amplify-auth-for-login.md): accepted
 - [0011. Serve the API from one FastAPI Lambda](0011-serve-the-api-from-one-fastapi-lambda.md): accepted
 - [0012. Index one file per PDF page](0012-index-one-file-per-pdf-page.md): accepted
-- [0013. Own the conversation history and rewrite follow-ups](0013-own-conversation-history-and-rewrite-follow-ups.md): accepted
+- [0013. Own the conversation history and rewrite follow-ups](0013-own-conversation-history-and-rewrite-follow-ups.md): superseded by 0020
 - [0014. Rewrite prompt: leave non-questions unchanged](0014-rewrite-prompt-leave-non-questions-unchanged.md): superseded by 0017
 - [0015. Answer prompt: start with the content, no agreement openers](0015-answer-prompt-no-openers.md): accepted
 - [0016. Generate answers at temperature 0](0016-answer-at-temperature-zero.md): accepted
 - [0017. Rewrite prompt: only rephrase the question, never answer it](0017-rewrite-only-rephrases-never-answers.md): accepted
 - [0018. Store conversations in DynamoDB, one item per turn](0018-store-conversations-in-dynamodb.md): accepted
 - [0019. Backend: one folder per feature, layered, wired with Depends](0019-backend-modular-monolith-with-depends.md): accepted
+- [0020. Read the conversation history from the table, not from the client](0020-read-history-from-the-conversations-table.md): accepted

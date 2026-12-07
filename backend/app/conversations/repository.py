@@ -31,10 +31,10 @@ def put_turn(table, conversation_id, number, question, answer, citations):
     })
 
 
-# How many turns the conversation already has (0 for a new one). COUNT returns the number, not the items.
-def count_turns(table, conversation_id):
+
+# The conversation's turns, oldest first (SK sorts TURN#0001, TURN#0002, ...).
+def get_turns(table, conversation_id):
     response = table.query(
         KeyConditionExpression=Key("PK").eq(f"CONV#{conversation_id}") & Key("SK").begins_with("TURN#"),
-        Select="COUNT",
     )
-    return response["Count"]
+    return response["Items"]

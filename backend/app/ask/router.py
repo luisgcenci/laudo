@@ -16,4 +16,4 @@ def ask(
     runtime=Depends(service.bedrock_runtime),
     table=Depends(conversations.conversations_table),
 ):
-    return service.ask(request.question, request.history, request.conversation_id, user, client, runtime, table)
+    return service.ask(request.question, request.conversation_id, user, client, runtime, table)

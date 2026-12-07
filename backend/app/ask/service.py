@@ -43,7 +43,7 @@ def bedrock_runtime():
 def rewrite(question, history, runtime):
     conversation = ""
     for turn in history:
-        conversation += f"Usuário: {turn.question}\nAssistente: {turn.answer}\n"
+        conversation += f"Usuário: {turn['question']}\nAssistente: {turn['answer']}\n"
     conversation += f"Usuário: {question}"
     response = runtime.converse(
         modelId=MODEL_ARN,
@@ -54,7 +54,11 @@ def rewrite(question, history, runtime):
     return response["output"]["message"]["content"][0]["text"]
 
 
-def ask(question, history, conversation_id, user, client, runtime, table):
+def ask(question, conversation_id, user, client, runtime, table):
+    # The conversation so far, from the table (docs/adr/0020); none for a first question.
+    history = []
+    if conversation_id:
+        history = conversations.get_history(table, conversation_id)
     # What gets searched: the question itself, or its rewrite for a follow-up. The turn saves the original.
     search = question
     if history:
@@ -94,5 +98,7 @@ def ask(question, history, conversation_id, user, client, runtime, table):
                     "excerpt": ref["content"]["text"],
                 })
 
-    conversation_id = conversations.save_turn(table, user, conversation_id, question, answer, citations)
+    conversation_id = conversations.save_turn(
+        table, user, conversation_id, len(history) + 1, question, answer, citations
+    )
     return {"answer": answer, "citations": citations, "conversation_id": conversation_id}
