@@ -51,3 +51,17 @@ def touch(table, conversation_id, at):
 def list_conversations(table, user):
     response = table.query(IndexName="by-user", KeyConditionExpression=Key("user").eq(user), ScanIndexForward=False)
     return response["Items"]
+
+
+# Just the META item (one GetItem), or None if there's none.
+def get_meta(table, conversation_id):
+    return table.get_item(Key={"PK": f"CONV#{conversation_id}", "SK": "META"}).get("Item")
+
+
+# Deletes META and every turn. Only the keys are read (ProjectionExpression); batch_writer groups the deletes into
+# requests of 25 and resends any DynamoDB skips.
+def delete_conversation(table, conversation_id):
+    response = table.query(KeyConditionExpression=Key("PK").eq(f"CONV#{conversation_id}"), ProjectionExpression="PK, SK")
+    with table.batch_writer() as batch:
+        for item in response["Items"]:
+            batch.delete_item(Key={"PK": item["PK"], "SK": item["SK"]})

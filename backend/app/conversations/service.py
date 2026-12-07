@@ -50,3 +50,12 @@ def list_conversations(table, user):
         {"id": item["PK"].removeprefix("CONV#"), "title": item["title"], "updated_at": item["updated_at"]}
         for item in repository.list_conversations(table, user)
     ]
+
+
+# Deletes the caller's conversation for good (no undo).
+def delete_conversation(table, user, conversation_id):
+    # Only META is needed to know whose it is; nothing else can be deleted.
+    meta = repository.get_meta(table, conversation_id)
+    if not meta or meta["user"] != user:
+        raise ConversationNotFound()
+    repository.delete_conversation(table, conversation_id)

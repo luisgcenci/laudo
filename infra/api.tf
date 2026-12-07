@@ -9,7 +9,7 @@ resource "aws_apigatewayv2_api" "laudo" {
       "http://localhost:5173",
       "https://${aws_cloudfront_distribution.web.domain_name}",
     ]
-    allow_methods = ["GET", "POST"]
+    allow_methods = ["GET", "POST", "DELETE"]
     allow_headers = ["authorization", "content-type"]
   }
 }
@@ -49,6 +49,15 @@ resource "aws_apigatewayv2_route" "api" {
 resource "aws_apigatewayv2_route" "api_get" {
   api_id             = aws_apigatewayv2_api.laudo.id
   route_key          = "GET /{proxy+}"
+  target             = "integrations/${aws_apigatewayv2_integration.api.id}"
+  authorization_type = "JWT"
+  authorizer_id      = aws_apigatewayv2_authorizer.cognito.id
+}
+
+# Same for every DELETE, e.g. /conversations/{id}.
+resource "aws_apigatewayv2_route" "api_delete" {
+  api_id             = aws_apigatewayv2_api.laudo.id
+  route_key          = "DELETE /{proxy+}"
   target             = "integrations/${aws_apigatewayv2_integration.api.id}"
   authorization_type = "JWT"
   authorizer_id      = aws_apigatewayv2_authorizer.cognito.id
