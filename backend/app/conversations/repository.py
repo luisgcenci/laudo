@@ -32,11 +32,9 @@ def put_turn(table, conversation_id, number, question, answer, citations):
 
 
 
-# The conversation's turns, oldest first (SK sorts TURN#0001, TURN#0002, ...).
-def get_turns(table, conversation_id):
-    response = table.query(
-        KeyConditionExpression=Key("PK").eq(f"CONV#{conversation_id}") & Key("SK").begins_with("TURN#"),
-    )
+# All of a conversation's items: META first ("META" sorts before "TURN#"), then the turns oldest first.
+def get_conversation(table, conversation_id):
+    response = table.query(KeyConditionExpression=Key("PK").eq(f"CONV#{conversation_id}"))
     return response["Items"]
 
 

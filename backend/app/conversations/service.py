@@ -7,9 +7,28 @@ from app.conversations import repository
 conversations_table = repository.conversations_table
 
 
-# The earlier questions and answers, oldest first, for rewriting a follow-up (citations aren't needed for that).
-def get_history(table, conversation_id):
-    return [{"question": t["question"], "answer": t["answer"]} for t in repository.get_turns(table, conversation_id)]
+# Raised for a conversation that doesn't exist or isn't the caller's; app/main.py turns it into a 404.
+class ConversationNotFound(Exception):
+    pass
+
+
+# The caller's conversation with its turns, oldest first. The same error for "missing" and "someone else's", so ids
+# can't be probed.
+def get_conversation(table, user, conversation_id):
+    items = repository.get_conversation(table, conversation_id)
+    if not items or items[0]["SK"] != "META" or items[0]["user"] != user:
+        raise ConversationNotFound()
+    return {
+        "id": conversation_id,
+        "title": items[0]["title"],
+        "turns": [{"question": t["question"], "answer": t["answer"], "citations": t["citations"]} for t in items[1:]],
+    }
+
+
+# The earlier questions and answers, for rewriting a follow-up (citations aren't needed for that).
+def get_history(table, user, conversation_id):
+    turns = get_conversation(table, user, conversation_id)["turns"]
+    return [{"question": t["question"], "answer": t["answer"]} for t in turns]
 
 
 # Saves one question and its answer as turn `number`, and returns the conversation's id.

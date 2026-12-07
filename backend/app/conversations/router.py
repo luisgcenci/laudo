@@ -9,3 +9,8 @@ router = APIRouter()
 @router.get("/conversations")
 def list_conversations(user=Depends(current_user), table=Depends(service.conversations_table)):
     return {"conversations": service.list_conversations(table, user)}
+
+
+@router.get("/conversations/{conversation_id}")
+def get_conversation(conversation_id: str, user=Depends(current_user), table=Depends(service.conversations_table)):
+    return service.get_conversation(table, user, conversation_id)

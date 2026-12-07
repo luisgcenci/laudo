@@ -58,7 +58,7 @@ def ask(question, conversation_id, user, client, runtime, table):
     # The conversation so far, from the table (docs/adr/0020); none for a first question.
     history = []
     if conversation_id:
-        history = conversations.get_history(table, conversation_id)
+        history = conversations.get_history(table, user, conversation_id)
     # What gets searched: the question itself, or its rewrite for a follow-up. The turn saves the original.
     search = question
     if history:

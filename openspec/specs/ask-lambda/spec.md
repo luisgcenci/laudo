@@ -50,7 +50,8 @@ When the body has a `conversation_id` whose conversation already has turns, the 
 `laudo-conversations` and first rewrite the question into a standalone Portuguese question with one Bedrock
 `Converse` call to the model in `LAUDO_MODEL_ARN`, using the rewrite prompt from ADR 0017, print it to the logs, and
 ask that question instead. The client SHALL NOT send the history (ADR 0020). The response SHALL have the same shape as
-for a first question.
+for a first question. If that conversation doesn't exist or belongs to another user, the response SHALL be 404 and
+Bedrock SHALL NOT be called.
 
 #### Scenario: Follow-up that refers to an earlier answer
 - **WHEN** the body is `{"question": "e qual o prazo mínimo dela?", "conversation_id": "<id>"}` and that conversation's turn is "O que é vida útil de projeto?"
@@ -67,6 +68,10 @@ for a first question.
 #### Scenario: First question
 - **WHEN** the body has no `conversation_id`
 - **THEN** no `Converse` call is made and the question goes to RetrieveAndGenerate as it is
+
+#### Scenario: Someone else's conversation
+- **WHEN** the body has a `conversation_id` that belongs to another user, or that doesn't exist
+- **THEN** the response is 404 and nothing is asked or saved
 
 ### Requirement: Save each turn
 After answering, `POST /ask` SHALL save the turn in `laudo-conversations` (keys from ADR 0021) and return `conversation_id` with the answer. Without a `conversation_id` in the body it SHALL start a new conversation: a new id and a META item with the question cut to 60 characters as `title`, `created_at`, and the `sub` of the caller's ID token as `user`. Each turn SHALL be a `TURN#000N` item with the question, answer and citations, where N is the number of turns already saved in that conversation plus one.
