@@ -69,7 +69,7 @@ for a first question.
 - **THEN** no `Converse` call is made and the question goes to RetrieveAndGenerate as it is
 
 ### Requirement: Save each turn
-After answering, `POST /ask` SHALL save the turn in `laudo-conversations` (keys from ADR 0018) and return `conversation_id` with the answer. Without a `conversation_id` in the body it SHALL start a new conversation: a new id and a META item with the question cut to 60 characters as `title`, `created_at`, and the `sub` of the caller's ID token as `user`. Each turn SHALL be a `TURN#000N` item with the question, answer and citations, where N is the number of turns already saved in that conversation plus one.
+After answering, `POST /ask` SHALL save the turn in `laudo-conversations` (keys from ADR 0021) and return `conversation_id` with the answer. Without a `conversation_id` in the body it SHALL start a new conversation: a new id and a META item with the question cut to 60 characters as `title`, `created_at`, and the `sub` of the caller's ID token as `user`. Each turn SHALL be a `TURN#000N` item with the question, answer and citations, where N is the number of turns already saved in that conversation plus one.
 
 #### Scenario: First question
 - **WHEN** the body has no `conversation_id`

@@ -1,7 +1,7 @@
 # 0018. Store conversations in DynamoDB, one item per turn
 
 - Date: 2026-12-03
-- Status: accepted
+- Status: superseded by 0021
 
 ## Context
 

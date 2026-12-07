@@ -150,6 +150,8 @@ curl -X POST localhost:8000/ask -H "content-type: application/json" -H "Authoriz
 # A follow-up: the conversation_id the first answer returned; the backend reads the earlier turns from the table
 curl -X POST localhost:8000/ask -H "content-type: application/json" -H "Authorization: $TOKEN" \
   -d '{"question": "e qual norma vale para concreto?", "conversation_id": "<id>"}'
+# Your conversations, latest message first
+curl localhost:8000/conversations -H "Authorization: $TOKEN"
 ```
 
 There's no login locally: Cognito is checked by API Gateway, which isn't in front of it. The web app still calls the

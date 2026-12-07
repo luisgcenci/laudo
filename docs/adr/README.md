@@ -18,7 +18,7 @@ One file per decision. Read **Current setup** for what runs today; read an ADR f
 | Vector store | Amazon S3 Vectors (eu-central-1), index `laudo-docs` in bucket `laudo-vectors-<account id>`, in Terraform | [0008](0008-own-s3-vectors-index-in-terraform.md) |
 | Compute | One Lambda `laudo-api` (Python 3.13) running a FastAPI app, behind HTTP API `POST /{proxy+}` with Cognito JWT auth; Kubernetes ruled out | [0005](0005-no-kubernetes.md), [0011](0011-serve-the-api-from-one-fastapi-lambda.md) |
 | Backend structure | Modular monolith: one folder per feature, `router` → `service` → `repository`, features talk only through services, clients via `Depends` | [0019](0019-backend-modular-monolith-with-depends.md) |
-| Conversations | DynamoDB `laudo-conversations` (on-demand), `PK = CONV#<id>`, `SK = META` or `TURN#0001`… | [0018](0018-store-conversations-in-dynamodb.md) |
+| Conversations | DynamoDB `laudo-conversations` (on-demand), `PK = CONV#<id>`, `SK = META` or `TURN#0001`…; GSI `by-user` (`user` + `updated_at`) lists them by last message | [0021](0021-list-conversations-by-last-message.md) |
 | Infra as code | Terraform, local state, `laudo-infra` profile | [0007](0007-deploy-with-terraform.md) |
 | Frontend | React + Vite + Mantine in TypeScript (Bun), on S3 + CloudFront | [0009](0009-use-typescript-only-in-the-frontend.md) |
 | Web login | Amplify Auth (`USER_PASSWORD_AUTH`), session kept in localStorage | [0010](0010-use-amplify-auth-for-login.md) |
@@ -49,6 +49,7 @@ One file per decision. Read **Current setup** for what runs today; read an ADR f
 - [0015. Answer prompt: start with the content, no agreement openers](0015-answer-prompt-no-openers.md): accepted
 - [0016. Generate answers at temperature 0](0016-answer-at-temperature-zero.md): accepted
 - [0017. Rewrite prompt: only rephrase the question, never answer it](0017-rewrite-only-rephrases-never-answers.md): accepted
-- [0018. Store conversations in DynamoDB, one item per turn](0018-store-conversations-in-dynamodb.md): accepted
+- [0018. Store conversations in DynamoDB, one item per turn](0018-store-conversations-in-dynamodb.md): superseded by 0021
 - [0019. Backend: one folder per feature, layered, wired with Depends](0019-backend-modular-monolith-with-depends.md): accepted
 - [0020. Read the conversation history from the table, not from the client](0020-read-history-from-the-conversations-table.md): accepted
+- [0021. Conversations table: list by last message](0021-list-conversations-by-last-message.md): accepted
