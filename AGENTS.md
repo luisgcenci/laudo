@@ -37,7 +37,7 @@ answers exactly "Não encontrado nos seus arquivos." when the answer isn't there
   `split_pages.py`) go in `backend/scripts/`, outside `app/`, so they aren't in the Lambda.
 - No test suite. Checks: `bun run build` (frontend), `backend/build.sh` + `terraform plan` (infra),
   `openspec validate --all`, and the evals when retrieval, prompt or model change.
-- Never commit `.env`, `frontend/.env.local`, `infra/terraform.tfvars`, Terraform state or `evals/results/`.
+- Never commit `backend/.env.local`, `frontend/.env.local`, `infra/terraform.tfvars`, Terraform state or `evals/results/`.
 
 ## Architecture decisions (docs/adr)
 

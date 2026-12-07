@@ -3,6 +3,8 @@ from functools import cache
 
 import boto3
 
+from app.conversations import service as conversations
+
 KB_ID = os.environ["LAUDO_KB_ID"]
 MODEL_ARN = os.environ["LAUDO_MODEL_ARN"]
 
@@ -52,12 +54,14 @@ def rewrite(question, history, runtime):
     return response["output"]["message"]["content"][0]["text"]
 
 
-def ask(question, history, client, runtime):
+def ask(question, history, conversation_id, user, client, runtime, table):
+    # What gets searched: the question itself, or its rewrite for a follow-up. The turn saves the original.
+    search = question
     if history:
-        question = rewrite(question, history, runtime)
-        print(f"Rewritten question: {question}")
+        search = rewrite(question, history, runtime)
+        print(f"Rewritten question: {search}")
     response = client.retrieve_and_generate(
-        input={"text": question},
+        input={"text": search},
         retrieveAndGenerateConfiguration={
             "type": "KNOWLEDGE_BASE",
             "knowledgeBaseConfiguration": {
@@ -75,19 +79,20 @@ def ask(question, history, client, runtime):
 
     answer = response["output"]["text"]
 
-    if answer == BEDROCK_FALLBACK:
-        return {"answer": NOT_FOUND, "citations": []}
-
     citations = []
 
-    for citation in response["citations"]:
-        for ref in citation["retrievedReferences"]:
-            # The original file and page, from the page copy's .metadata.json (backend/scripts/split_pages.py).
-            page = ref["metadata"].get("page")
-            citations.append({
-                "file": ref["metadata"].get("file"),
-                "page": int(page) if page else None,
-                "excerpt": ref["content"]["text"],
-            })
+    if answer == BEDROCK_FALLBACK:
+        answer = NOT_FOUND
+    else:
+        for citation in response["citations"]:
+            for ref in citation["retrievedReferences"]:
+                # The original file and page, from the page copy's .metadata.json (backend/scripts/split_pages.py).
+                page = ref["metadata"].get("page")
+                citations.append({
+                    "file": ref["metadata"].get("file"),
+                    "page": int(page) if page else None,
+                    "excerpt": ref["content"]["text"],
+                })
 
-    return {"answer": answer, "citations": citations}
+    conversation_id = conversations.save_turn(table, user, conversation_id, question, answer, citations)
+    return {"answer": answer, "citations": citations, "conversation_id": conversation_id}

@@ -15,6 +15,8 @@ export default function AiChat() {
   const [turns, setTurns] = useState<Turn[]>([])
   // The question waiting for its answer, or null when nothing is loading.
   const [pending, setPending] = useState<string | null>(null)
+  // The saved conversation's id, from the first answer on; null until then and after "Nova conversa".
+  const [conversationId, setConversationId] = useState<string | null>(null)
   // The newest turn (or the pending question), to scroll to.
   const last = useRef<HTMLDivElement>(null)
   // The cited file open in the viewer, or null when it's closed.
@@ -38,9 +40,14 @@ export default function AiChat() {
       method: 'POST',
       headers: { Authorization: token, 'Content-Type': 'application/json' },
       // Earlier turns without their citations: the backend only needs the text to understand a follow-up.
-      body: JSON.stringify({ question: asked, history: turns.map((t) => ({ question: t.question, answer: t.answer })) }),
+      body: JSON.stringify({
+        question: asked,
+        history: turns.map((t) => ({ question: t.question, answer: t.answer })),
+        conversation_id: conversationId,
+      }),
     })
-    const result: AskResponse = await response.json()
+    const { conversation_id, ...result }: AskResponse & { conversation_id: string } = await response.json()
+    setConversationId(conversation_id)
     setTurns([...turns, { question: asked, ...result }])
     setPending(null)
   }
@@ -89,11 +96,11 @@ export default function AiChat() {
       </Box>
 
       <Container size="sm" w="100%" pb="md">
-        {/* Empties the conversation, so the next question goes with no history. Disabled while loading: the
-            answer would be added to the old turns and bring them back. */}
+        {/* Empties the conversation, so the next question goes with no history and starts a new saved one.
+            Disabled while loading: the answer would be added to the old turns and bring them back. */}
         {turns.length > 0 && (
           <Group justify="flex-end" pt="xs">
-            <Button variant="subtle" size="xs" disabled={!!pending} onClick={() => setTurns([])}>
+            <Button variant="subtle" size="xs" disabled={!!pending} onClick={() => { setTurns([]); setConversationId(null) }}>
               Nova conversa
             </Button>
           </Group>
