@@ -1,7 +1,7 @@
 # 0012. Index one file per PDF page
 
 - Date: 2026-12-01
-- Status: accepted
+- Status: superseded by 0022
 
 ## Context
 

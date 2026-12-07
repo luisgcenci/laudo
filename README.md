@@ -200,8 +200,8 @@ aws s3 sync dist s3://laudo-web-<account id> --profile laudo-infra
 
 `terraform output web_url` is the address. No cache invalidation needed: `index.html` isn't cached.
 
-**New documents**: upload them, split them into one PDF per page (from the repo root; it skips files already split
-since their last upload), then index the pages (from `infra/`):
+**New documents**: upload them, split them into one text file per page (from the repo root; it skips files already
+split since their last upload), then index the pages (from `infra/`):
 
 ```bash
 aws s3 cp "<file>.pdf" s3://laudo-docs-<account id>/ --profile laudo-infra
