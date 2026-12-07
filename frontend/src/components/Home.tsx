@@ -57,6 +57,19 @@ export default function Home({ onLogout }: { onLogout: () => void }) {
     setPage('home')
   }
 
+  async function deleteConversation(id: string) {
+    await fetch(`${import.meta.env.VITE_CONVERSATIONS_URL}/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: await token() },
+    })
+    // Deleting the conversation on screen leaves an empty chat, as after "Nova conversa".
+    if (id === conversationId) {
+      setTurns([])
+      setConversationId(null)
+    }
+    loadConversations()
+  }
+
   function newConversation() {
     setTurns([])
     setConversationId(null)
@@ -75,6 +88,7 @@ export default function Home({ onLogout }: { onLogout: () => void }) {
           busy={!!pending}
           onOpen={openConversation}
           onNew={newConversation}
+          onDelete={deleteConversation}
           onLogout={onLogout}
         />
       </AppShell.Navbar>
