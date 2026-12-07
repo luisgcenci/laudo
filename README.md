@@ -48,7 +48,7 @@ both permission sets:
 
 | profile | can | used by |
 |---|---|---|
-| `laudo-eval` | Bedrock (retrieve and generate on the Knowledge Base), the conversations table, and `s3:ListBucket` on the documents bucket (for `GET /documents`) | `evals/run.py`, the backend locally |
+| `laudo-eval` | Bedrock (retrieve and generate on the Knowledge Base), the conversations table, `s3:ListBucket` on the documents bucket (for `GET /documents`) and `s3:PutObject` on its objects (for upload forms) | `evals/run.py`, the backend locally |
 | `laudo-infra` | the resources in `infra/` | Terraform, deploys, uploads |
 
 Create each profile with `aws configure sso` (SSO region and default region `eu-central-1`, profile names exactly
@@ -159,6 +159,11 @@ curl localhost:8000/conversations/<id> -H "Authorization: $TOKEN"
 curl -X DELETE localhost:8000/conversations/<id> -H "Authorization: $TOKEN"
 # The files, plus used_bytes (whole bucket, pages/ included) and max_bytes (the 10 GB cap)
 curl localhost:8000/documents -H "Authorization: $TOKEN"
+# A form to upload a PDF (400 if not .pdf, 413 if it doesn't fit), then the upload with it (S3 answers 204).
+# jq turns the form's fields into -F options; file must be last.
+FORM=$(curl -s -X POST localhost:8000/documents/upload -H "Authorization: $TOKEN" -H "content-type: application/json" \
+  -d "{\"name\": \"Teste.pdf\", \"size\": $(wc -c < Teste.pdf)}")
+curl -i "$(echo $FORM | jq -r .url)" $(echo $FORM | jq -r '.fields | to_entries[] | "-F \(.key)=\(.value)"') -F file=@Teste.pdf
 ```
 
 There's no login locally: Cognito is checked by API Gateway, which isn't in front of it. The web app still calls the

@@ -28,6 +28,35 @@ def used_bytes(client):
     return sum(obj["Size"] for page in pages for obj in page.get("Contents", []))
 
 
+# Raised for a name that isn't a top-level .pdf; app/main.py turns it into a 400.
+class NotPdf(Exception):
+    pass
+
+
+# Raised when the file doesn't fit under MAX_BYTES; app/main.py turns it into a 413.
+class NoSpace(Exception):
+    pass
+
+
+# A form the browser posts the file with, straight to S3 (API Gateway takes at most 10 MB, so the file can't go
+# through the Lambda). Signed with this Lambda's role, valid 5 minutes. S3 itself refuses the upload unless it is
+# exactly `size` bytes with Content-Type application/pdf, so it can't be bigger than what was checked here.
+# A file with the same name is replaced.
+def upload_form(name, size, client):
+    # No "/": it must land at the top level, not under pages/ or another prefix.
+    if not name.lower().endswith(".pdf") or "/" in name:
+        raise NotPdf()
+    if used_bytes(client) + size > MAX_BYTES:
+        raise NoSpace()
+    return client.generate_presigned_post(
+        Bucket=BUCKET,
+        Key=name,
+        Fields={"Content-Type": "application/pdf"},
+        Conditions=[{"Content-Type": "application/pdf"}, ["content-length-range", size, size]],
+        ExpiresIn=300,
+    )
+
+
 def document_url(name, client):
     # A link to the file signed with this Lambda's role; anyone holding it can download for 5 minutes.
     url = client.generate_presigned_url("get_object", Params={"Bucket": BUCKET, "Key": name}, ExpiresIn=300)

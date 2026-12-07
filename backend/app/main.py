@@ -6,6 +6,7 @@ from app.ask.router import router as ask_router
 from app.conversations.router import router as conversations_router
 from app.conversations.service import ConversationNotFound
 from app.documents.router import router as documents_router
+from app.documents.service import NoSpace, NotPdf
 
 app = FastAPI()
 app.include_router(ask_router)
@@ -17,6 +18,16 @@ app.include_router(documents_router)
 @app.exception_handler(ConversationNotFound)
 def conversation_not_found(request, exc):
     return JSONResponse(status_code=404, content={"detail": "Conversation not found."})
+
+
+@app.exception_handler(NotPdf)
+def not_pdf(request, exc):
+    return JSONResponse(status_code=400, content={"detail": "Only .pdf files, at the top level."})
+
+
+@app.exception_handler(NoSpace)
+def no_space(request, exc):
+    return JSONResponse(status_code=413, content={"detail": "Not enough space left."})
 
 # Lambda entry point: Mangum turns the API Gateway event into a normal HTTP request for app.
 handler = Mangum(app)

@@ -7,8 +7,8 @@ resource "aws_iam_role" "api" {
   })
 }
 
-# Same Bedrock permissions as laudo-eval, listing and reading (not changing) the documents bucket, saving and reading
-# conversations, plus writing its own logs.
+# Same Bedrock permissions as laudo-eval, listing, reading and adding (not deleting) files in the documents bucket,
+# saving and reading conversations, plus writing its own logs.
 resource "aws_iam_role_policy" "api" {
   name = "laudo-api"
   role = aws_iam_role.api.id
@@ -38,6 +38,12 @@ resource "aws_iam_role_policy" "api" {
       {
         Effect   = "Allow"
         Action   = "s3:GetObject"
+        Resource = "${aws_s3_bucket.documents.arn}/*"
+      },
+      # Signs the upload forms from POST /documents/upload; the form only allows the key the API checked.
+      {
+        Effect   = "Allow"
+        Action   = "s3:PutObject"
         Resource = "${aws_s3_bucket.documents.arn}/*"
       },
       {
