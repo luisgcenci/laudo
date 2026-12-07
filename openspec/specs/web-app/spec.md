@@ -31,8 +31,8 @@ The web app SHALL send the question to `POST /ask` with the ID token from the lo
 when the user presses Enter or the arrow button, with the
 `conversation_id` of the conversation (see "Keep the conversation id"), not its earlier turns. It SHALL show the whole conversation, oldest first: each question, its answer, and that answer's sources
 as links, one per distinct file and page, written `file, p. X`. A citation without a page SHALL show `p. ?`. Excerpts
-SHALL NOT be shown. Shift+Enter SHALL add a new line instead of sending. The conversation SHALL only be kept on the
-page: a reload starts a new one.
+SHALL NOT be shown. Shift+Enter SHALL add a new line instead of sending. A reload SHALL start a new
+conversation; earlier ones stay in the sidebar (see "Reopen my conversations").
 
 #### Scenario: Question covered by the files
 - **WHEN** the logged-in user types a question covered by the files and presses Enter
@@ -88,7 +88,7 @@ The web app SHALL show the logged-in user's email at the bottom of the sidebar. 
 
 ### Requirement: Switch between Home and Dados
 The web app SHALL show "Home" and "Dados" links at the top of the left sidebar after login, with the open one
-highlighted. "Home" SHALL show the chat and SHALL be open after login. "Dados" SHALL show the files page.
+highlighted. "Home" SHALL show the chat and SHALL be open after login. "Dados" SHALL show the files page. Going to "Dados" and back SHALL keep the open conversation.
 
 #### Scenario: Open Dados
 - **WHEN** the logged-in user clicks "Dados" in the sidebar
@@ -97,6 +97,10 @@ highlighted. "Home" SHALL show the chat and SHALL be open after login. "Dados" S
 #### Scenario: Back to the chat
 - **WHEN** the user is on "Dados" and clicks "Home"
 - **THEN** the main area shows the chat again
+
+#### Scenario: Chat kept
+- **WHEN** the user has a conversation open, opens "Dados" and clicks "Home"
+- **THEN** the same conversation is shown
 
 ### Requirement: See the files as icons
 The "Dados" page SHALL call `GET /documents` with the ID token from the login in the `Authorization` header and show
@@ -134,19 +138,15 @@ conversation.
 - **THEN** the chat shows the same conversation, with every question, answer and link
 
 ### Requirement: Start a new conversation
-The ask page SHALL show a "Nova conversa" button above the question input when the conversation has at least one turn. Clicking it SHALL empty the conversation, so the next question starts a new conversation (no `conversation_id`). The button SHALL be disabled while an answer is loading.
+The sidebar SHALL show a "Nova conversa" item in its "Conversas" section. Clicking it SHALL show an empty chat, so the next question starts a new conversation (no `conversation_id`). It SHALL be disabled while an answer is loading.
 
 #### Scenario: Start over
-- **WHEN** the conversation has turns and the user clicks "Nova conversa"
-- **THEN** the turns disappear, the button hides, and the next question is sent without `conversation_id`
+- **WHEN** a conversation is open and the user clicks "Nova conversa"
+- **THEN** the chat is empty and the next question is sent without `conversation_id`
 
 #### Scenario: Answer loading
 - **WHEN** a question is waiting for its answer
 - **THEN** "Nova conversa" is disabled
-
-#### Scenario: Empty conversation
-- **WHEN** there are no turns yet
-- **THEN** the button is not shown
 
 ### Requirement: Keep the conversation id
 The ask page SHALL send the `conversation_id` returned by the last answer with the next question, and "Nova conversa" SHALL clear it, so the next question starts a new saved conversation.
@@ -158,3 +158,14 @@ The ask page SHALL send the `conversation_id` returned by the last answer with t
 #### Scenario: New conversation
 - **WHEN** the user clicks "Nova conversa" and asks a question
 - **THEN** the request has no `conversation_id`
+
+### Requirement: Reopen my conversations
+The sidebar SHALL list the user's conversations under "Conversas" by title, latest message first, from `GET /conversations`, with the open one highlighted. The list SHALL load after login and again after every answer. Clicking a title SHALL load it with `GET /conversations/{id}` and show its turns with their source links on the chat page; the next question continues it. Titles SHALL be disabled while an answer is loading.
+
+#### Scenario: Reopen
+- **WHEN** the user clicks an older conversation in the sidebar
+- **THEN** the chat shows its questions, answers and links, and a new question is sent with its `conversation_id`
+
+#### Scenario: Moves to the top
+- **WHEN** the user asks a follow-up in a conversation that isn't first in the list
+- **THEN** after the answer it is first in the list

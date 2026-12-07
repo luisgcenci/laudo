@@ -80,7 +80,7 @@ Then, from `infra/`:
 terraform init
 terraform plan
 terraform apply
-terraform output   # kb_id, data_source_id, ask_url, user_pool_id, web_client_id, web_url
+terraform output   # kb_id, data_source_id, ask_url, documents_url, conversations_url, user_pool_id, web_client_id, web_url
 ```
 
 The provider already uses the `laudo-infra` profile. `apply` also zips `backend/build/lambda/` and ships it as the
@@ -107,6 +107,7 @@ LAUDO_DOCS_BUCKET=laudo-docs-<account id>
 ```
 VITE_ASK_URL=<terraform output ask_url>
 VITE_DOCUMENTS_URL=<terraform output documents_url>
+VITE_CONVERSATIONS_URL=<terraform output conversations_url>
 VITE_USER_POOL_ID=<terraform output user_pool_id>
 VITE_CLIENT_ID=<terraform output web_client_id>
 ```

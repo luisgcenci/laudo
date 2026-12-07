@@ -1,22 +1,22 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
-import { fetchAuthSession } from 'aws-amplify/auth'
-import { ActionIcon, Anchor, Box, Button, Container, Group, Loader, Paper, Stack, Text, Textarea } from '@mantine/core'
+import { ActionIcon, Anchor, Box, Container, Group, Loader, Paper, Stack, Text, Textarea } from '@mantine/core'
 import DocumentViewer, { documentUrl } from './DocumentViewer'
 
 // What POST /ask returns (see the ask-lambda spec).
 type Citation = { file: string; page: number | null; excerpt: string }
-type AskResponse = { answer: string; citations: Citation[] }
+export type AskResponse = { answer: string; citations: Citation[] }
 // One question and its answer in the conversation.
-type Turn = { question: string } & AskResponse
+export type Turn = { question: string } & AskResponse
 
-// The ask page: the conversation on top, question input at the bottom.
-export default function AiChat() {
-  const [question, setQuestion] = useState('')
-  const [turns, setTurns] = useState<Turn[]>([])
+// The ask page: the conversation on top, question input at the bottom. The conversation itself lives in Home, so it
+// survives switching to Dados and can be swapped from the sidebar; this page shows it and hands new questions up.
+export default function AiChat({ turns, pending, onAsk }: {
+  turns: Turn[]
   // The question waiting for its answer, or null when nothing is loading.
-  const [pending, setPending] = useState<string | null>(null)
-  // The saved conversation's id, from the first answer on; null until then and after "Nova conversa".
-  const [conversationId, setConversationId] = useState<string | null>(null)
+  pending: string | null
+  onAsk: (question: string) => void
+}) {
+  const [question, setQuestion] = useState('')
   // The newest turn (or the pending question), to scroll to.
   const last = useRef<HTMLDivElement>(null)
   // The cited file open in the viewer, or null when it's closed.
@@ -28,24 +28,10 @@ export default function AiChat() {
   }
 
   // Called from the form submit (arrow) and from Enter in the textarea.
-  async function ask(event: SyntheticEvent) {
+  function ask(event: SyntheticEvent) {
     event.preventDefault()
-    const asked = question
+    onAsk(question)
     setQuestion('')
-    setPending(asked)
-    // Amplify returns the stored ID token, refreshed first if it has expired.
-    const session = await fetchAuthSession()
-    const token = session.tokens!.idToken!.toString()
-    const response = await fetch(import.meta.env.VITE_ASK_URL, {
-      method: 'POST',
-      headers: { Authorization: token, 'Content-Type': 'application/json' },
-      // Only the id: the backend reads the earlier turns from the saved conversation.
-      body: JSON.stringify({ question: asked, conversation_id: conversationId }),
-    })
-    const { conversation_id, ...result }: AskResponse & { conversation_id: string } = await response.json()
-    setConversationId(conversation_id)
-    setTurns([...turns, { question: asked, ...result }])
-    setPending(null)
   }
 
   // Scroll to the newest question when it's sent and when its answer arrives. "start" keeps a long answer's
@@ -92,15 +78,6 @@ export default function AiChat() {
       </Box>
 
       <Container size="sm" w="100%" pb="md">
-        {/* Empties the conversation, so the next question starts a new saved one.
-            Disabled while loading: the answer would be added to the old turns and bring them back. */}
-        {turns.length > 0 && (
-          <Group justify="flex-end" pt="xs">
-            <Button variant="subtle" size="xs" disabled={!!pending} onClick={() => { setTurns([]); setConversationId(null) }}>
-              Nova conversa
-            </Button>
-          </Group>
-        )}
         <form onSubmit={ask}>
           <Textarea
             pt="md"

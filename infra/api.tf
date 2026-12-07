@@ -77,3 +77,7 @@ output "ask_url" {
 output "documents_url" {
   value = "${aws_apigatewayv2_api.laudo.api_endpoint}/documents"
 }
+
+output "conversations_url" {
+  value = "${aws_apigatewayv2_api.laudo.api_endpoint}/conversations"
+}
