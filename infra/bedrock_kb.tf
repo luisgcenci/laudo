@@ -86,11 +86,3 @@ resource "aws_bedrockagent_data_source" "docs" {
     }
   }
 }
-
-output "kb_id" {
-  value = aws_bedrockagent_knowledge_base.laudo.id
-}
-
-output "data_source_id" {
-  value = aws_bedrockagent_data_source.docs.data_source_id
-}

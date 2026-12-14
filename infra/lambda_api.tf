@@ -84,3 +84,12 @@ resource "aws_lambda_function" "api" {
     }
   }
 }
+
+# Lets the laudo HTTP API (any route on it) call laudo-api.
+resource "aws_lambda_permission" "api" {
+  statement_id  = "AllowApiGateway"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.api.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.laudo.execution_arn}/*/*"
+}

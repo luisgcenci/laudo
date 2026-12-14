@@ -9,13 +9,3 @@ provider "aws" {
   region  = "eu-central-1"
   profile = "laudo-infra"
 }
-
-variable "model_arn" {
-  description = "Haiku 4.5 inference profile ARN (same as LAUDO_MODEL_ARN)"
-}
-
-data "aws_caller_identity" "current" {}
-
-locals {
-  account_id = data.aws_caller_identity.current.account_id
-}

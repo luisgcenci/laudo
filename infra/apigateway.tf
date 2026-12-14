@@ -69,24 +69,3 @@ resource "aws_apigatewayv2_stage" "default" {
   name        = "$default"
   auto_deploy = true
 }
-
-# Lets this API (any route on it) call laudo-api.
-resource "aws_lambda_permission" "api" {
-  statement_id  = "AllowApiGateway"
-  action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.api.function_name
-  principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_apigatewayv2_api.laudo.execution_arn}/*/*"
-}
-
-output "ask_url" {
-  value = "${aws_apigatewayv2_api.laudo.api_endpoint}/ask"
-}
-
-output "documents_url" {
-  value = "${aws_apigatewayv2_api.laudo.api_endpoint}/documents"
-}
-
-output "conversations_url" {
-  value = "${aws_apigatewayv2_api.laudo.api_endpoint}/conversations"
-}
