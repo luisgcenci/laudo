@@ -6,7 +6,7 @@ from app.ask.router import router as ask_router
 from app.conversations.router import router as conversations_router
 from app.conversations.service import ConversationNotFound
 from app.documents.router import router as documents_router
-from app.documents.service import NoSpace, NotPdf, SyncRunning
+from app.documents.service import Busy, NoSpace, NotPdf, SyncRunning
 
 app = FastAPI()
 app.include_router(ask_router)
@@ -22,12 +22,17 @@ def conversation_not_found(request, exc):
 
 @app.exception_handler(NotPdf)
 def not_pdf(request, exc):
-    return JSONResponse(status_code=400, content={"detail": "Only .pdf files, at the top level."})
+    return JSONResponse(status_code=400, content={"detail": "Only .pdf or .PDF files, at the top level."})
 
 
 @app.exception_handler(NoSpace)
 def no_space(request, exc):
     return JSONResponse(status_code=413, content={"detail": "Not enough space left."})
+
+
+@app.exception_handler(Busy)
+def busy(request, exc):
+    return JSONResponse(status_code=409, content={"detail": "Files are still being processed or indexed."})
 
 
 @app.exception_handler(SyncRunning)

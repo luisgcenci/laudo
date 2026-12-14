@@ -163,10 +163,11 @@ curl -X DELETE localhost:8000/conversations/<id> -H "Authorization: $TOKEN"
 curl localhost:8000/documents -H "Authorization: $TOKEN"
 # Index what changed (202; 409 if a job is already running)
 curl -X POST localhost:8000/documents/sync -H "Authorization: $TOKEN"
-# A form to upload a PDF (400 if not .pdf, 413 if it doesn't fit), then the upload with it (S3 answers 204).
+# Forms for a batch of PDFs, here a batch of one (400 if not .pdf/.PDF, 413 if it doesn't fit, 409 while a file is
+# still split or a job runs), then the upload with its form (S3 answers 204).
 # jq turns the form's fields into -F options; file must be last.
 FORM=$(curl -s -X POST localhost:8000/documents/upload -H "Authorization: $TOKEN" -H "content-type: application/json" \
-  -d "{\"name\": \"Teste.pdf\", \"size\": $(wc -c < Teste.pdf)}")
+  -d "{\"files\": [{\"name\": \"Teste.pdf\", \"size\": $(wc -c < Teste.pdf)}]}" | jq '.forms[0]')
 curl -i "$(echo $FORM | jq -r .url)" $(echo $FORM | jq -r '.fields | to_entries[] | "-F \(.key)=\(.value)"') -F file=@Teste.pdf
 ```
 

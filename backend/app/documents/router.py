@@ -12,8 +12,8 @@ def list_documents(client=Depends(service.s3), agent=Depends(service.bedrock_age
 
 
 @router.post("/documents/upload")
-def upload_form(request: UploadRequest, client=Depends(service.s3)):
-    return service.upload_form(request.name, request.size, client)
+def upload_forms(request: UploadRequest, client=Depends(service.s3), agent=Depends(service.bedrock_agent)):
+    return service.upload_forms(request.files, client, agent)
 
 
 # 202: the job runs on in Bedrock; GET /documents shows "syncing" until it ends.

@@ -62,46 +62,54 @@ export default function Dados() {
     await load()
   }
 
-  const [uploading, setUploading] = useState(false)
+  // The button's text while a batch goes up ("Enviando 3 de 20"); null when nothing is being sent.
+  const [sending, setSending] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  // The picked file waiting for "Substituir" to be confirmed; null while the confirmation is closed.
-  const [toReplace, setToReplace] = useState<File | null>(null)
-  // Clears the hidden file input, so picking the same file again still counts as a change.
+  // The picked files waiting for "Substituir" to be confirmed; null while the confirmation is closed.
+  const [toReplace, setToReplace] = useState<File[] | null>(null)
+  // Clears the hidden file input, so picking the same files again still counts as a change.
   const resetPicker = useRef<() => void>(null)
 
-  function pick(file: File | null) {
+  function pick(files: File[]) {
     resetPicker.current?.()
-    if (!file) return
-    if (documents!.some((doc) => doc.name === file.name)) setToReplace(file)
-    else upload(file)
+    if (files.length === 0) return
+    if (files.some((file) => documents!.some((doc) => doc.name === file.name))) setToReplace(files)
+    else upload(files)
   }
 
-  // Gets a form from POST /documents/upload (see the documents-api spec), then posts the file with it straight to S3.
-  async function upload(file: File) {
+  // Gets a form per file from POST /documents/upload (see the documents-api spec), then posts each file with its form
+  // straight to S3, one after the other. The API checks the whole batch first, so a 400/413/409 sends nothing.
+  async function upload(files: File[]) {
     setToReplace(null)
     setError(null)
-    setUploading(true)
+    setSending(`Enviando 0 de ${files.length}`)
     try {
       const response = await fetch(`${import.meta.env.VITE_DOCUMENTS_URL}/upload`, {
         method: 'POST',
         headers: { Authorization: await idToken(), 'content-type': 'application/json' },
-        body: JSON.stringify({ name: file.name, size: file.size }),
+        body: JSON.stringify({ files: files.map((file) => ({ name: file.name, size: file.size })) }),
       })
-      if (response.status === 413) return setError('Não há espaço suficiente para este arquivo.')
-      if (response.status === 400) return setError('Apenas arquivos PDF.')
+      if (response.status === 413) return setError('Não há espaço suficiente para estes arquivos.')
+      if (response.status === 400) return setError('Apenas arquivos .pdf.')
+      if (response.status === 409) return setError('Aguarde o processamento terminar.')
       if (!response.ok) throw new Error()
-      const form = await response.json()
-      // The signed fields first, the file last: S3 ignores anything after the file.
-      const data = new FormData()
-      for (const [key, value] of Object.entries(form.fields)) data.append(key, value as string)
-      data.append('file', file)
-      const s3 = await fetch(form.url, { method: 'POST', body: data })
-      if (!s3.ok) throw new Error()
-      await load()
+      // Same order as the files sent.
+      const { forms } = await response.json()
+      for (const [i, file] of files.entries()) {
+        setSending(`Enviando ${i + 1} de ${files.length}`)
+        // The signed fields first, the file last: S3 ignores anything after the file.
+        const data = new FormData()
+        for (const [key, value] of Object.entries(forms[i].fields)) data.append(key, value as string)
+        data.append('file', file)
+        const s3 = await fetch(forms[i].url, { method: 'POST', body: data })
+        if (!s3.ok) throw new Error()
+      }
     } catch {
-      setError('Não foi possível enviar o arquivo.')
+      setError('Não foi possível enviar os arquivos.')
     } finally {
-      setUploading(false)
+      setSending(null)
+      // Once per batch; also shows the files already sent when one failed midway.
+      await load()
     }
   }
 
@@ -120,6 +128,8 @@ export default function Dados() {
   const syncBlocked = syncing
     ? 'Indexação em andamento'
     : !documents.some((doc) => doc.status === 'pending') ? 'Nenhum arquivo aguardando sincronização' : null
+  // One batch at a time: the API refuses uploads (409) while a file is split or a job runs, so the button says so.
+  const busy = syncing || documents.some((doc) => doc.status === 'processing')
   const shown = filter === 'all' ? documents : documents.filter((doc) => doc.status === filter)
 
   return (
@@ -146,13 +156,23 @@ export default function Dados() {
               </Button>
             </div>
           </Tooltip>
-          <FileButton onChange={pick} accept="application/pdf" resetRef={resetPicker}>
-            {(props) => (
-              <Button {...props} size="sm" variant="light" leftSection={<IconUpload size={16} />} loading={uploading}>
-                Enviar PDF
-              </Button>
-            )}
-          </FileButton>
+          <Tooltip label="Aguarde o processamento terminar" disabled={!busy}>
+            <div>
+              <FileButton multiple onChange={pick} accept="application/pdf" resetRef={resetPicker}>
+                {(props) => (
+                  <Button
+                    {...props}
+                    size="sm"
+                    variant="light"
+                    leftSection={sending ? <Loader size={14} /> : <IconUpload size={16} />}
+                    disabled={busy || sending !== null}
+                  >
+                    {sending ?? 'Enviar PDFs'}
+                  </Button>
+                )}
+              </FileButton>
+            </div>
+          </Tooltip>
         </Group>
       </Group>
 
@@ -202,8 +222,11 @@ export default function Dados() {
 
       <DocumentViewer viewer={viewer} onClose={() => setViewer(null)} />
 
-      <Modal opened={toReplace !== null} onClose={() => setToReplace(null)} title="Substituir arquivo?" centered>
-        <Text size="sm">Já existe um arquivo {toReplace?.name}. Enviar este vai substituí-lo.</Text>
+      <Modal opened={toReplace !== null} onClose={() => setToReplace(null)} title="Substituir arquivos?" centered>
+        <Text size="sm">Estes arquivos já existem e serão substituídos:</Text>
+        {toReplace
+          ?.filter((file) => documents.some((doc) => doc.name === file.name))
+          .map((file) => <Text key={file.name} size="sm" fw={500}>{file.name}</Text>)}
         <Group justify="flex-end" mt="md">
           <Button variant="default" onClick={() => setToReplace(null)}>Cancelar</Button>
           <Button onClick={() => upload(toReplace!)}>Substituir</Button>

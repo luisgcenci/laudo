@@ -39,29 +39,6 @@ The `GET /documents` response SHALL also hold `used_bytes`, the total size of ev
 - **WHEN** a logged-in user requests `GET /documents`
 - **THEN** `used_bytes` equals the Total Size of `aws s3 ls --recursive --summarize` on the bucket, and `max_bytes` is 10737418240
 
-### Requirement: Form to upload a PDF
-`POST /documents/upload` with `{"name": ..., "size": ...}` SHALL return `{"url": ..., "fields": {...}}`, a presigned
-S3 POST for key `name` at the top level of the documents bucket, valid for 5 minutes, that S3 accepts only with
-`Content-Type: application/pdf` and exactly `size` bytes. A `name` not ending in `.pdf` (any case) or holding `/`
-SHALL get 400. A `size` that doesn't fit in `max_bytes - used_bytes` SHALL get 413. An existing file with the same
-name SHALL be replaced by the upload.
-
-#### Scenario: Upload a PDF
-- **WHEN** a logged-in user asks for a form for `Teste.pdf` with its size and posts the file with it within 5 minutes
-- **THEN** S3 answers 204 and `GET /documents` lists `Teste.pdf`
-
-#### Scenario: Not a PDF
-- **WHEN** the name is `notas.docx` or `pages/x.pdf`
-- **THEN** the response is 400 and no form is returned
-
-#### Scenario: Doesn't fit
-- **WHEN** `size` is more than `max_bytes - used_bytes`
-- **THEN** the response is 413 and no form is returned
-
-#### Scenario: Bigger than declared
-- **WHEN** the file posted with the form has more bytes than `size`
-- **THEN** S3 refuses it and nothing is stored
-
 ### Requirement: Status of each file
 Each entry of `GET /documents` SHALL hold `status`: `processing` when the marker `split-done/<name>.done` doesn't
 exist or is older than the file, `pending` when the marker is newer than the start of the last `COMPLETE` ingestion
@@ -92,3 +69,31 @@ ingestion jobs on that Knowledge Base.
 #### Scenario: Already running
 - **WHEN** a job is running
 - **THEN** the response is 409
+
+### Requirement: Forms to upload a batch of PDFs
+`POST /documents/upload` with `{"files": [{"name": ..., "size": ...}, ...]}` SHALL return `{"forms": [{"name": ...,
+"url": ..., "fields": {...}}, ...]}`, one presigned S3 POST per file for key `name` at the top level of the documents
+bucket, valid for 5 minutes, that S3 accepts only with `Content-Type: application/pdf` and exactly `size` bytes. The
+batch SHALL be refused as a whole, with no forms: 400 if any `name` doesn't end in `.pdf` or `.PDF` or holds `/`; 413
+if the sizes together don't fit in `max_bytes - used_bytes`; 409 while a file is `processing` or an ingestion job is
+running. An existing file with the same name SHALL be replaced by its upload.
+
+#### Scenario: Upload two PDFs
+- **WHEN** a logged-in user asks for forms for `A.pdf` and `B.PDF` and posts each file with its form within 5 minutes
+- **THEN** S3 answers 204 for both and `GET /documents` lists both
+
+#### Scenario: One isn't a PDF
+- **WHEN** the batch holds `A.pdf` and `notas.docx`, `x.Pdf` or `pages/x.pdf`
+- **THEN** the response is 400 and no form is returned
+
+#### Scenario: Doesn't fit
+- **WHEN** the sizes together are more than `max_bytes - used_bytes`
+- **THEN** the response is 413 and no form is returned
+
+#### Scenario: Work in progress
+- **WHEN** a file is still `processing` or an ingestion job is running
+- **THEN** the response is 409 and no form is returned
+
+#### Scenario: Bigger than declared
+- **WHEN** a file posted with its form has more bytes than its `size`
+- **THEN** S3 refuses it and nothing is stored

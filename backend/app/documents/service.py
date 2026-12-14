@@ -28,10 +28,6 @@ def all_objects(client):
     return [obj for page in pages for obj in page.get("Contents", [])]
 
 
-def used_bytes(client):
-    return sum(obj["Size"] for obj in all_objects(client))
-
-
 # Dad's files (the top level) with their status, the storage used, and whether an ingestion job is running.
 def list_documents(client, agent):
     objects = all_objects(client)
@@ -91,21 +87,38 @@ class NotPdf(Exception):
     pass
 
 
-# Raised when the file doesn't fit under MAX_BYTES; app/main.py turns it into a 413.
+# Raised when the batch doesn't fit under MAX_BYTES; app/main.py turns it into a 413.
 class NoSpace(Exception):
     pass
+
+
+# Raised when a file is still being split or a job runs; app/main.py turns it into a 409. One batch at a time, so the
+# next one starts from a settled state.
+class Busy(Exception):
+    pass
+
+
+# A presigned S3 POST per file. The batch is checked as a whole first: one bad file means no forms at all.
+def upload_forms(files, client, agent):
+    for file in files:
+        # Only the two suffixes the split trigger fires on (an "x.Pdf" would never be split). No "/": it must land at
+        # the top level, not under pages/ or another prefix.
+        if not file.name.endswith((".pdf", ".PDF")) or "/" in file.name:
+            raise NotPdf()
+    # The same listing as GET /documents: statuses, job running and storage used in one go.
+    current = list_documents(client, agent)
+    if current["syncing"] or any(doc["status"] == "processing" for doc in current["documents"]):
+        raise Busy()
+    if current["used_bytes"] + sum(file.size for file in files) > MAX_BYTES:
+        raise NoSpace()
+    return {"forms": [{"name": file.name, **form(file.name, file.size, client)} for file in files]}
 
 
 # A form the browser posts the file with, straight to S3 (API Gateway takes at most 10 MB, so the file can't go
 # through the Lambda). Signed with this Lambda's role, valid 5 minutes. S3 itself refuses the upload unless it is
 # exactly `size` bytes with Content-Type application/pdf, so it can't be bigger than what was checked here.
 # A file with the same name is replaced.
-def upload_form(name, size, client):
-    # No "/": it must land at the top level, not under pages/ or another prefix.
-    if not name.lower().endswith(".pdf") or "/" in name:
-        raise NotPdf()
-    if used_bytes(client) + size > MAX_BYTES:
-        raise NoSpace()
+def form(name, size, client):
     return client.generate_presigned_post(
         Bucket=BUCKET,
         Key=name,
