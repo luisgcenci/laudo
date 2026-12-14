@@ -30,24 +30,11 @@ runner SHALL use the same Knowledge Base through `LAUDO_KB_ID`.
 - **WHEN** the evals run with `LAUDO_KB_ID` set to the `kb_id` output
 - **THEN** each answer is compared with the previous run, and any answer that got worse is listed in the change's Outcome
 
-### Requirement: One indexed file per PDF page
+### Requirement: One text file per page
 Each PDF at the top level of the documents bucket SHALL also be stored as one text file per page with extractable
 text, at `pages/<file>/<n>.txt`, with `pages/<file>/<n>.txt.metadata.json` holding
 `{"metadataAttributes": {"file": "<file>", "page": <n>}}`. The data source SHALL index only the `pages/` prefix, so no
-chunk holds text from two pages. After each successful run the split script SHALL write the marker
-`split-pages/last-run`, and SHALL only split PDFs uploaded after the previous marker (all of them when there is none).
-
-#### Scenario: Page copies written
-- **WHEN** the user runs `backend/scripts/split_pages.py`
-- **THEN** `pages/Unidade 1.pdf/` holds one `.txt` and one metadata file for each of its pages with text, and no PDF
-
-#### Scenario: Already split
-- **WHEN** the script runs again and `<file>` was uploaded before the marker `split-pages/last-run`
-- **THEN** `<file>` is skipped without being downloaded, and nothing under `pages/<file>/` is written
-
-#### Scenario: Original replaced
-- **WHEN** `<file>` is uploaded again after it was split
-- **THEN** the next run splits it again and overwrites its page copies
+chunk holds text from two pages.
 
 #### Scenario: Only pages indexed
 - **WHEN** an ingestion job has run and `retrieve` runs with a question from the eval set
@@ -56,3 +43,20 @@ chunk holds text from two pages. After each successful run the split script SHAL
 #### Scenario: Page copies are small
 - **WHEN** all PDFs have been split
 - **THEN** everything under `pages/` together is smaller than the originals
+
+### Requirement: Split each upload automatically
+Storing a top-level object whose key ends in `.pdf` or `.PDF` in the documents bucket SHALL run the Lambda
+`laudo-split`, which SHALL first delete everything under `pages/<file>/` and then write that file's text pages and
+metadata. Other keys SHALL NOT be split.
+
+#### Scenario: New upload
+- **WHEN** `Teste.PDF` is uploaded from Dados
+- **THEN** within a minute `pages/Teste.PDF/` holds one `.txt` and one metadata file for each of its pages with text
+
+#### Scenario: Replaced with fewer pages
+- **WHEN** a 10-page `<file>` is replaced by a 6-page version with the same name
+- **THEN** `pages/<file>/` holds pages 1 to 6 only
+
+#### Scenario: Not a top-level PDF
+- **WHEN** `notas.docx` or anything under `pages/` is stored
+- **THEN** nothing is split

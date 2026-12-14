@@ -33,8 +33,9 @@ answers exactly "Não encontrado nos seus arquivos." when the answer isn't there
 - AWS profiles: `laudo-eval` (Bedrock only, for `evals/run.py` and the backend locally) and `laudo-infra` (Terraform, deploys, uploads).
 - Backend: FastAPI app in `backend/app/`, one folder per feature (`router.py` → `service.py` → `repository.py` if it owns a database, `schemas.py`;
   other features only through their `service.py`; clients wired with `Depends`, see docs/adr/0019), run locally with
-  `uvicorn`; `backend/build.sh` packages it for the `laudo-api` Lambda. One-off scripts run by hand (e.g.
-  `split_pages.py`) go in `backend/scripts/`, outside `app/`, so they aren't in the Lambda.
+  `uvicorn`; `backend/build.sh` packages it for the `laudo-api` Lambda (and `laudo-split`, which runs
+  `app/documents/split.py` on uploads). One-off scripts run by hand go in `backend/scripts/`, outside `app/`, so they
+  aren't in the Lambda.
 - Infra (`infra/`): one file per AWS resource kind (`lambda_api.tf`, `apigateway.tf`, `s3_documents.tf`, ...). A
   Lambda's file holds its role, policy and invoke permission; a bucket's file holds its settings (CORS, policy,
   notifications); all outputs go in `outputs.tf`.

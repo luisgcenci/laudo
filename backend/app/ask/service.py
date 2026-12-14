@@ -90,7 +90,7 @@ def ask(question, conversation_id, user, client, runtime, table):
     else:
         for citation in response["citations"]:
             for ref in citation["retrievedReferences"]:
-                # The original file and page, from the page copy's .metadata.json (backend/scripts/split_pages.py).
+                # The original file and page, from the page copy's .metadata.json (backend/app/documents/split.py).
                 page = ref["metadata"].get("page")
                 citations.append({
                     "file": ref["metadata"].get("file"),

@@ -205,15 +205,24 @@ aws s3 sync dist s3://laudo-web-<account id> --profile laudo-infra
 
 `terraform output web_url` is the address. No cache invalidation needed: `index.html` isn't cached.
 
-**New documents**: upload them, split them into one text file per page (from the repo root; it skips files already
-split since their last upload), then index the pages (from `infra/`):
+**New documents**: upload them from Dados (or with `aws s3 cp`). The `laudo-split` Lambda splits each one into one
+text file per page under `pages/` within a minute (its logs: `aws logs tail /aws/lambda/laudo-split --profile
+laudo-infra`). Then index the pages (from `infra/`):
 
 ```bash
 aws s3 cp "<file>.pdf" s3://laudo-docs-<account id>/ --profile laudo-infra
-uv run --env-file backend/.env.local --with boto3 --with pypdf python backend/scripts/split_pages.py
 aws bedrock-agent start-ingestion-job --profile laudo-infra \
   --knowledge-base-id $(terraform output -raw kb_id) \
   --data-source-id $(terraform output -raw data_source_id)
+```
+
+To split every file again (e.g. after changing the handler), copy the originals onto themselves, which fires the
+upload event for each:
+
+```bash
+aws s3 cp s3://laudo-docs-<account id>/ s3://laudo-docs-<account id>/ --recursive --exclude "*" \
+  --include "*.pdf" --include "*.PDF" --exclude "pages/*" --metadata-directive REPLACE \
+  --content-type application/pdf --profile laudo-infra
 ```
 
 ### 8. Checks before a change is done

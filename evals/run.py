@@ -90,7 +90,7 @@ with open("evals/questions.csv", encoding="utf-8") as f, open(out_path, "w", new
         for citation in response["citations"]:
             for ref in citation["retrievedReferences"]:
                 n += 1
-                # The original file and page, from the page copy's .metadata.json (backend/scripts/split_pages.py).
+                # The original file and page, from the page copy's .metadata.json (backend/app/documents/split.py).
                 file = ref["metadata"].get("file")
                 page = ref["metadata"].get("page")
                 excerpt = ref["content"]["text"]

@@ -13,3 +13,25 @@ resource "aws_s3_bucket_cors_configuration" "documents" {
     allowed_headers = ["*"]
   }
 }
+
+# Every new or replaced object ending in .pdf or .PDF calls laudo-split (infra/lambda_split.tf). The suffix filter is
+# case-sensitive, hence two rules. The Lambda only writes .txt and .json, so its own writes never call it again.
+# A bucket has one notification configuration, so it lives here with the bucket.
+resource "aws_s3_bucket_notification" "documents" {
+  bucket = aws_s3_bucket.documents.id
+
+  lambda_function {
+    lambda_function_arn = aws_lambda_function.split.arn
+    events              = ["s3:ObjectCreated:*"]
+    filter_suffix       = ".pdf"
+  }
+
+  lambda_function {
+    lambda_function_arn = aws_lambda_function.split.arn
+    events              = ["s3:ObjectCreated:*"]
+    filter_suffix       = ".PDF"
+  }
+
+  # S3 checks it may call the Lambda when the notification is saved.
+  depends_on = [aws_lambda_permission.split]
+}

@@ -122,12 +122,12 @@ source = { virtual = "." }
 dependencies = [
     { name = "fastapi" },
     { name = "mangum" },
+    { name = "pypdf" },
 ]
 
 [package.dev-dependencies]
 dev = [
     { name = "boto3" },
-    { name = "pypdf" },
     { name = "uvicorn" },
 ]
 
@@ -135,12 +135,12 @@ dev = [
 requires-dist = [
     { name = "fastapi" },
     { name = "mangum" },
+    { name = "pypdf", specifier = ">=7.2.0" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "boto3" },
-    { name = "pypdf", specifier = ">=7.2.0" },
     { name = "uvicorn" },
 ]
 

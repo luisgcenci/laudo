@@ -72,7 +72,7 @@ resource "aws_bedrockagent_knowledge_base" "laudo" {
   depends_on = [aws_iam_role_policy.kb]
 }
 
-# Dad's files, one PDF per page (backend/scripts/split_pages.py, ADR 0012), so no chunk mixes two pages.
+# Dad's files, one text file per page (laudo-split, ADR 0022), so no chunk mixes two pages.
 # No chunking block: Bedrock's default chunking, same as the old data source.
 resource "aws_bedrockagent_data_source" "docs" {
   name              = "laudo-docs"
