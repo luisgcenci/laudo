@@ -7,7 +7,8 @@ resource "aws_iam_role" "split" {
   })
 }
 
-# Read the uploaded PDFs, list, write and delete only the page copies under pages/, plus write its own logs.
+# Read the uploaded PDFs, list, write and delete only the page copies under pages/, write the split-done/ markers,
+# plus write its own logs.
 resource "aws_iam_role_policy" "split" {
   name = "laudo-split"
   role = aws_iam_role.split.id
@@ -29,6 +30,11 @@ resource "aws_iam_role_policy" "split" {
         Effect   = "Allow"
         Action   = ["s3:PutObject", "s3:DeleteObject"]
         Resource = "${aws_s3_bucket.documents.arn}/pages/*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = "s3:PutObject"
+        Resource = "${aws_s3_bucket.documents.arn}/split-done/*"
       },
       {
         Effect   = "Allow"

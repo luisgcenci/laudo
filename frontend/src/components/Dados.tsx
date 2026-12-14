@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { fetchAuthSession } from 'aws-amplify/auth'
-import { Button, FileButton, Group, Loader, Modal, Progress, Stack, Text, Title } from '@mantine/core'
-import { IconFile, IconFileTypePdf, IconUpload } from '@tabler/icons-react'
+import { Button, FileButton, Group, Loader, Modal, Progress, SegmentedControl, Stack, Text, Title } from '@mantine/core'
+import { IconFile, IconFileTypePdf, IconRefresh, IconSparkles, IconUpload } from '@tabler/icons-react'
 import DocumentViewer, { documentUrl } from './DocumentViewer'
 
 // What GET /documents returns (see the documents-api spec).
-type Document = { name: string }
+type Status = 'processing' | 'pending' | 'ready'
+type Document = { name: string; status: Status }
+
+// The label under a file that isn't ready yet; ready files show nothing extra, which keeps a big grid calm.
+const LABEL: Record<'processing' | 'pending', { text: string; color: string }> = {
+  processing: { text: 'Processando…', color: 'dimmed' },
+  pending: { text: 'Aguardando sincronização', color: 'yellow.6' },
+}
 type Storage = { used_bytes: number; max_bytes: number }
 
 // Bytes as GB (1024³), the Brazilian way: 1288490189 → "1,2".
@@ -17,6 +24,10 @@ function gb(bytes: number) {
 export default function Dados() {
   const [documents, setDocuments] = useState<Document[] | null>(null)
   const [storage, setStorage] = useState<Storage | null>(null)
+  // True while an ingestion job runs in Bedrock, as of the last load.
+  const [syncing, setSyncing] = useState(false)
+  // Which files the grid shows: all, or only those with one status.
+  const [filter, setFilter] = useState<'all' | Status>('all')
 
   // Same token as /ask; Amplify refreshes it first if it has expired.
   async function idToken() {
@@ -24,17 +35,30 @@ export default function Dados() {
     return session.tokens!.idToken!.toString()
   }
 
-  // The files and the storage used; called on open and again after an upload.
+  // The files, their status and the storage used; called on open, after an upload or a sync, and by "Atualizar".
+  // Never on a timer: each load lists the whole bucket.
   async function load() {
     const response = await fetch(import.meta.env.VITE_DOCUMENTS_URL, { headers: { Authorization: await idToken() } })
     const body = await response.json()
     setDocuments(body.documents)
     setStorage({ used_bytes: body.used_bytes, max_bytes: body.max_bytes })
+    setSyncing(body.syncing)
   }
 
   useEffect(() => {
     load()
   }, [])
+
+  // Starts an ingestion job (POST /documents/sync). A 409 means one is already running: the reload shows it.
+  async function sync() {
+    setError(null)
+    const response = await fetch(`${import.meta.env.VITE_DOCUMENTS_URL}/sync`, {
+      method: 'POST',
+      headers: { Authorization: await idToken() },
+    })
+    if (!response.ok && response.status !== 409) setError('Não foi possível sincronizar.')
+    await load()
+  }
 
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -89,19 +113,36 @@ export default function Dados() {
   if (documents === null || storage === null) return <Loader m="md" size="sm" />
 
   const { used_bytes, max_bytes } = storage
+  const count = (status: Status) => documents.filter((doc) => doc.status === status).length
+  const shown = filter === 'all' ? documents : documents.filter((doc) => doc.status === filter)
 
   return (
     <>
-      {/* Header: the page title, and the upload button on the right. */}
+      {/* Header: the page title, and the refresh, sync and upload buttons on the right. */}
       <Group px="md" pt="md" justify="space-between">
         <Title order={3}>Dados</Title>
-        <FileButton onChange={pick} accept="application/pdf" resetRef={resetPicker}>
-          {(props) => (
-            <Button {...props} size="sm" variant="light" leftSection={<IconUpload size={16} />} loading={uploading}>
-              Enviar PDF
-            </Button>
-          )}
-        </FileButton>
+        <Group gap="xs">
+          <Button size="sm" variant="subtle" leftSection={<IconRefresh size={16} />} onClick={load}>
+            Atualizar
+          </Button>
+          {/* Only useful when a file waits to be indexed and no job is running already. */}
+          <Button
+            size="sm"
+            variant="light"
+            leftSection={syncing ? <Loader size={14} /> : <IconSparkles size={16} />}
+            disabled={syncing || !documents.some((doc) => doc.status === 'pending')}
+            onClick={sync}
+          >
+            {syncing ? 'Indexando…' : 'Sincronizar com IA'}
+          </Button>
+          <FileButton onChange={pick} accept="application/pdf" resetRef={resetPicker}>
+            {(props) => (
+              <Button {...props} size="sm" variant="light" leftSection={<IconUpload size={16} />} loading={uploading}>
+                Enviar PDF
+              </Button>
+            )}
+          </FileButton>
+        </Group>
       </Group>
 
       {/* How much of the 10 GB cap is used. At least 1% filled once anything is stored, so a small total isn't an
@@ -114,14 +155,30 @@ export default function Dados() {
         {error && <Text size="sm" c="red">{error}</Text>}
       </Stack>
 
+      {/* How many files are in each status; picking one shows only those, so 3 processing among 400 are easy to find. */}
+      <SegmentedControl
+        mx="md"
+        mt="md"
+        size="xs"
+        value={filter}
+        onChange={(value) => setFilter(value as 'all' | Status)}
+        data={[
+          { value: 'all', label: `Todos ${documents.length}` },
+          { value: 'processing', label: `Processando ${count('processing')}` },
+          { value: 'pending', label: `Aguardando ${count('pending')}` },
+          { value: 'ready', label: `Prontos ${count('ready')}` },
+        ]}
+      />
+
       {/* Fixed-width tiles that wrap from the top left, like a file explorer. */}
       <Group p="md" gap="lg" align="flex-start">
-        {documents.map((doc) => (
+        {shown.map((doc) => (
           <Stack key={doc.name} w={110} align="center" gap={4} style={{ cursor: 'pointer' }} onClick={() => open(doc.name)}>
             {doc.name.toLowerCase().endsWith('.pdf')
               ? <IconFileTypePdf size={56} stroke={1.2} color="var(--mantine-color-red-6)" />
               : <IconFile size={56} stroke={1.2} />}
             <Text size="sm" ta="center" lineClamp={2} style={{ wordBreak: 'break-word' }}>{doc.name}</Text>
+            {doc.status !== 'ready' && <Text size="xs" ta="center" c={LABEL[doc.status].color}>{LABEL[doc.status].text}</Text>}
           </Stack>
         ))}
       </Group>

@@ -45,5 +45,9 @@ def split(bucket, name):
         metadata = {"metadataAttributes": {"file": name, "page": n}}
         s3.put_object(Bucket=bucket, Key=f"{key}.metadata.json", Body=json.dumps(metadata))
         written += 1
+    # Pages are written one by one, so a page existing doesn't mean the split is done; this empty marker does. Its
+    # time tells GET /documents the file is ready to index (docs/adr/0023). Outside pages/, so it's never indexed;
+    # .done, not .pdf, so it doesn't call this Lambda again.
+    s3.put_object(Bucket=bucket, Key=f"split-done/{name}.done", Body=b"")
     # Shows in the Lambda's CloudWatch logs.
     print(f"split {name}: {written} of {len(reader.pages)} pages")

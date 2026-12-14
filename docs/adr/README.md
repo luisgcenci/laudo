@@ -14,6 +14,7 @@ One file per decision. Read **Current setup** for what runs today; read an ADR f
 | Answer prompt | text in ADR 0015 (same not-found string as ADR 0004) | [0015](0015-answer-prompt-no-openers.md) |
 | Answer temperature | 0 | [0016](0016-answer-at-temperature-zero.md) |
 | Follow-up questions | Client sends `conversation_id`; the backend reads the turns from `laudo-conversations` and Haiku (`Converse`) rewrites the question with the rewrite prompt (text in ADR 0017) before `RetrieveAndGenerate` | [0020](0020-read-history-from-the-conversations-table.md), [0017](0017-rewrite-only-rephrases-never-answers.md) |
+| Indexing | Each upload split into pages by the `laudo-split` Lambda (S3 event); indexed when the user clicks "Sincronizar com IA" (`POST /documents/sync`); status per file from the `split-done/` marker's time and the ingestion jobs | [0023](0023-split-on-upload-index-on-demand.md) |
 | Indexed unit | One text file per page (pypdf) under `pages/` in the documents bucket, original file + page in metadata; default chunking | [0022](0022-index-one-text-file-per-page.md) |
 | Vector store | Amazon S3 Vectors (eu-central-1), index `laudo-docs` in bucket `laudo-vectors-<account id>`, in Terraform | [0008](0008-own-s3-vectors-index-in-terraform.md) |
 | Compute | One Lambda `laudo-api` (Python 3.13) running a FastAPI app, behind HTTP API `POST /{proxy+}` with Cognito JWT auth; Kubernetes ruled out | [0005](0005-no-kubernetes.md), [0011](0011-serve-the-api-from-one-fastapi-lambda.md) |
@@ -54,3 +55,4 @@ One file per decision. Read **Current setup** for what runs today; read an ADR f
 - [0020. Read the conversation history from the table, not from the client](0020-read-history-from-the-conversations-table.md): accepted
 - [0021. Conversations table: list by last message](0021-list-conversations-by-last-message.md): accepted
 - [0022. Index one text file per page](0022-index-one-text-file-per-page.md): accepted
+- [0023. Split on upload, index on demand](0023-split-on-upload-index-on-demand.md): accepted

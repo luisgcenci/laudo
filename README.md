@@ -94,10 +94,11 @@ So a backend change is deployed with `backend/build.sh`, then `terraform apply`.
 
 ### 4. Env files (both gitignored)
 
-`backend/.env.local`, for the backend, the evals and the split script:
+`backend/.env.local`, for the backend and the evals:
 
 ```
 LAUDO_KB_ID=<terraform output kb_id>
+LAUDO_DATA_SOURCE_ID=<terraform output data_source_id>
 LAUDO_MODEL_ARN=<same ARN as model_arn>
 LAUDO_DOCS_BUCKET=laudo-docs-<account id>
 ```
@@ -157,8 +158,11 @@ curl localhost:8000/conversations -H "Authorization: $TOKEN"
 curl localhost:8000/conversations/<id> -H "Authorization: $TOKEN"
 # Delete it for good (204; 404 if it isn't yours)
 curl -X DELETE localhost:8000/conversations/<id> -H "Authorization: $TOKEN"
-# The files, plus used_bytes (whole bucket, pages/ included) and max_bytes (the 10 GB cap)
+# The files with their status (processing, pending, ready), used_bytes (whole bucket, pages/ included),
+# max_bytes (the 10 GB cap) and syncing (an ingestion job is running)
 curl localhost:8000/documents -H "Authorization: $TOKEN"
+# Index what changed (202; 409 if a job is already running)
+curl -X POST localhost:8000/documents/sync -H "Authorization: $TOKEN"
 # A form to upload a PDF (400 if not .pdf, 413 if it doesn't fit), then the upload with it (S3 answers 204).
 # jq turns the form's fields into -F options; file must be last.
 FORM=$(curl -s -X POST localhost:8000/documents/upload -H "Authorization: $TOKEN" -H "content-type: application/json" \
@@ -207,7 +211,8 @@ aws s3 sync dist s3://laudo-web-<account id> --profile laudo-infra
 
 **New documents**: upload them from Dados (or with `aws s3 cp`). The `laudo-split` Lambda splits each one into one
 text file per page under `pages/` within a minute (its logs: `aws logs tail /aws/lambda/laudo-split --profile
-laudo-infra`). Then index the pages (from `infra/`):
+laudo-infra`) and writes `split-done/<file>.done` when it's finished. Then click "Sincronizar com IA" on Dados, or
+index from the terminal (from `infra/`):
 
 ```bash
 aws s3 cp "<file>.pdf" s3://laudo-docs-<account id>/ --profile laudo-infra

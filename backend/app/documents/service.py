@@ -4,6 +4,8 @@ from functools import cache
 import boto3
 
 BUCKET = os.environ["LAUDO_DOCS_BUCKET"]
+KB_ID = os.environ["LAUDO_KB_ID"]
+DATA_SOURCE_ID = os.environ["LAUDO_DATA_SOURCE_ID"]
 # Storage cap for the whole bucket (originals and page copies), to keep the S3 cost known.
 MAX_BYTES = 10 * 1024**3
 
@@ -13,19 +15,75 @@ def s3():
     return boto3.client("s3")
 
 
-def list_documents(client):
-    # Only the top level: Delimiter leaves out the page copies under pages/. One call returns up to 1000
-    # objects; the top level has about 10.
-    response = client.list_objects_v2(Bucket=BUCKET, Delimiter="/")
-    documents = [{"name": obj["Key"]} for obj in response.get("Contents", [])]
-    return {"documents": documents, "used_bytes": used_bytes(client), "max_bytes": MAX_BYTES}
+# Bedrock's control plane, for the ingestion jobs (the runtime client in ask/ only queries).
+@cache
+def bedrock_agent():
+    return boto3.client("bedrock-agent")
+
+
+# Everything in the bucket: originals, pages/ and split-done/ markers. One request returns up to 1000 objects and
+# pages/ holds more, so the paginator keeps asking until S3 says there's nothing left.
+def all_objects(client):
+    pages = client.get_paginator("list_objects_v2").paginate(Bucket=BUCKET)
+    return [obj for page in pages for obj in page.get("Contents", [])]
 
 
 def used_bytes(client):
-    # Everything in the bucket, pages/ included. One request returns up to 1000 objects and pages/ holds more, so the
-    # paginator keeps asking until S3 says there's nothing left.
-    pages = client.get_paginator("list_objects_v2").paginate(Bucket=BUCKET)
-    return sum(obj["Size"] for page in pages for obj in page.get("Contents", []))
+    return sum(obj["Size"] for obj in all_objects(client))
+
+
+# Dad's files (the top level) with their status, the storage used, and whether an ingestion job is running.
+def list_documents(client, agent):
+    objects = all_objects(client)
+    modified = {obj["Key"]: obj["LastModified"] for obj in objects}
+    syncing, synced_at = sync_state(agent)
+    documents = [
+        {"name": key, "status": status(time, modified.get(f"split-done/{key}.done"), synced_at)}
+        for key, time in modified.items()
+        if "/" not in key
+    ]
+    used = sum(obj["Size"] for obj in objects)
+    return {"documents": documents, "used_bytes": used, "max_bytes": MAX_BYTES, "syncing": syncing}
+
+
+# Is a job running now, and when did the last successful one start?
+def sync_state(agent):
+    # The 10 latest jobs, newest first: enough to find a running one and the last that completed.
+    jobs = agent.list_ingestion_jobs(
+        knowledgeBaseId=KB_ID,
+        dataSourceId=DATA_SOURCE_ID,
+        sortBy={"attribute": "STARTED_AT", "order": "DESCENDING"},
+        maxResults=10,
+    )["ingestionJobSummaries"]
+    syncing = any(job["status"] in ("STARTING", "IN_PROGRESS") for job in jobs)
+    synced_at = next((job["startedAt"] for job in jobs if job["status"] == "COMPLETE"), None)
+    # S3 times are whole seconds: a marker from the same second as the job's start counts as after it (pending).
+    if synced_at:
+        synced_at = synced_at.replace(microsecond=0)
+    return syncing, synced_at
+
+
+# processing: not split yet, or still splitting (no marker newer than the file). pending: split after the last
+# completed job started, so that job didn't see it. ready: indexed. See docs/adr/0023.
+def status(uploaded, split_done, synced_at):
+    if split_done is None or split_done < uploaded:
+        return "processing"
+    if synced_at is None or split_done >= synced_at:
+        return "pending"
+    return "ready"
+
+
+# Raised when an ingestion job is already running (one per Knowledge Base); app/main.py turns it into a 409.
+class SyncRunning(Exception):
+    pass
+
+
+# Starts indexing whatever changed under pages/ since the last job (ingestion is incremental).
+def start_sync(agent):
+    try:
+        agent.start_ingestion_job(knowledgeBaseId=KB_ID, dataSourceId=DATA_SOURCE_ID)
+    except agent.exceptions.ConflictException:
+        raise SyncRunning()
 
 
 # Raised for a name that isn't a top-level .pdf; app/main.py turns it into a 400.

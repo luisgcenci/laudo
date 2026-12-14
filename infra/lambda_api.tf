@@ -7,8 +7,8 @@ resource "aws_iam_role" "api" {
   })
 }
 
-# Same Bedrock permissions as laudo-eval, listing, reading and adding (not deleting) files in the documents bucket,
-# saving and reading conversations, plus writing its own logs.
+# Same Bedrock permissions as laudo-eval, starting and listing ingestion jobs (the sync button), listing, reading and
+# adding (not deleting) files in the documents bucket, saving and reading conversations, plus writing its own logs.
 resource "aws_iam_role_policy" "api" {
   name = "laudo-api"
   role = aws_iam_role.api.id
@@ -18,6 +18,11 @@ resource "aws_iam_role_policy" "api" {
       {
         Effect   = "Allow"
         Action   = "bedrock:Retrieve"
+        Resource = aws_bedrockagent_knowledge_base.laudo.arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["bedrock:StartIngestionJob", "bedrock:ListIngestionJobs"]
         Resource = aws_bedrockagent_knowledge_base.laudo.arn
       },
       {
@@ -78,9 +83,10 @@ resource "aws_lambda_function" "api" {
   timeout          = 30
   environment {
     variables = {
-      LAUDO_KB_ID       = aws_bedrockagent_knowledge_base.laudo.id
-      LAUDO_MODEL_ARN   = var.model_arn
-      LAUDO_DOCS_BUCKET = aws_s3_bucket.documents.bucket
+      LAUDO_KB_ID          = aws_bedrockagent_knowledge_base.laudo.id
+      LAUDO_DATA_SOURCE_ID = aws_bedrockagent_data_source.docs.data_source_id
+      LAUDO_MODEL_ARN      = var.model_arn
+      LAUDO_DOCS_BUCKET    = aws_s3_bucket.documents.bucket
     }
   }
 }
