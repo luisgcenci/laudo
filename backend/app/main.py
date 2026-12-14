@@ -6,7 +6,7 @@ from app.ask.router import router as ask_router
 from app.conversations.router import router as conversations_router
 from app.conversations.service import ConversationNotFound
 from app.documents.router import router as documents_router
-from app.documents.service import Busy, NoSpace, NotPdf, SyncRunning
+from app.documents.service import Busy, NoSpace, NotPdf
 
 app = FastAPI()
 app.include_router(ask_router)
@@ -34,10 +34,6 @@ def no_space(request, exc):
 def busy(request, exc):
     return JSONResponse(status_code=409, content={"detail": "Files are still being processed or indexed."})
 
-
-@app.exception_handler(SyncRunning)
-def sync_running(request, exc):
-    return JSONResponse(status_code=409, content={"detail": "An ingestion job is already running."})
 
 # Lambda entry point: Mangum turns the API Gateway event into a normal HTTP request for app.
 handler = Mangum(app)

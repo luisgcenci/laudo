@@ -198,42 +198,12 @@ written with a comma, up to 2 decimals.
 - **WHEN** the user opens "Dados" and `GET /documents` returns `used_bytes` 1288490189 and `max_bytes` 10737418240
 - **THEN** the page shows "1,2 GB usados de 10 GB · 8,8 GB livres" and the bar is 12% full
 
-### Requirement: See each file's status on Dados
-The "Dados" page SHALL show a filter with how many files are in each `status` from `GET /documents` ("Todos",
-"Processando", "Aguardando"); picking one SHALL show only those files. A file that isn't `ready` SHALL show
-"Processando…" or "Aguardando sincronização" under its name. The page SHALL NOT reload on its own: an "Atualizar"
-button SHALL reload the list and statuses once.
-
-#### Scenario: After an upload
-- **WHEN** the user uploads a PDF, waits, and clicks "Atualizar"
-- **THEN** the file moves from "Processando" to "Aguardando" and the counts change
-
-#### Scenario: Filter
-- **WHEN** the user picks "Processando"
-- **THEN** only the files still being split are shown
-
-### Requirement: Sync with the AI from Dados
-The "Dados" page SHALL have a "Sincronizar com IA" button, enabled only when a file is "Aguardando sincronização" and
-no job is running; when disabled, hovering it SHALL say why ("Indexação em andamento" or "Nenhum arquivo aguardando
-sincronização"). Clicking it SHALL call `POST /documents/sync`; while `syncing` is true (as of the last load) the
-button SHALL show "Indexando…" (right after a 202, without another load) and the page SHALL show a notice that the
-files are being indexed and that "Atualizar" shows the progress. Uploads stay allowed during a sync.
-
-#### Scenario: Sync
-- **WHEN** a file is "Aguardando sincronização" and the user clicks "Sincronizar com IA"
-- **THEN** the button shows "Indexando…" and, after the job ends and the user clicks "Atualizar", the file
-  shows no label
-
-#### Scenario: Nothing to sync
-- **WHEN** every file is "Pronto"
-- **THEN** the button is disabled
-
 ### Requirement: Upload PDFs from Dados
 The "Dados" page SHALL have an "Enviar PDFs" button that lets the user pick one or more PDFs, gets their forms from
-`POST /documents/upload` and sends the files one after the other, showing "Enviando N de M" on the button, then
-reloads the list and storage used once. A 400, 413 or 409 SHALL show one message and nothing SHALL be sent. While a
-file is "Processando…" or `syncing` is true, the button SHALL be disabled and hovering it SHALL say "Aguarde o
-processamento terminar".
+`POST /documents/upload` and sends the files one after the other, showing "Enviando N de M" on the button, then calls
+`POST /documents/sync` and reloads the list and storage used once. A 400, 413 or 409 SHALL show one message and
+nothing SHALL be sent. While a file is `processing` or `syncing` is true, the button SHALL be disabled and hovering it
+SHALL say "Aguarde o processamento terminar".
 
 #### Scenario: Several new PDFs
 - **WHEN** the user picks `A.pdf`, `B.pdf` and `C.pdf`, none listed yet
@@ -244,7 +214,7 @@ processamento terminar".
 - **THEN** the page shows "Não há espaço suficiente para estes arquivos." and nothing is sent
 
 #### Scenario: Work in progress
-- **WHEN** a file is still "Processando…"
+- **WHEN** a file is still `processing`
 - **THEN** "Enviar PDFs" is disabled and its tooltip says "Aguarde o processamento terminar"
 
 ### Requirement: Confirm before replacing files
@@ -258,3 +228,13 @@ names, with "Cancelar" (nothing is sent) and "Substituir" (the whole batch is se
 #### Scenario: Replace
 - **WHEN** the user picks `Unidade 1.pdf` and `Novo.pdf` and clicks "Substituir"
 - **THEN** both are sent, and the list shows `Unidade 1.pdf` once and `Novo.pdf`
+
+### Requirement: See what's in progress on Dados
+While a file is `processing`, the "Dados" page SHALL show a banner "Processando N arquivos…"; otherwise, while
+`syncing` is true, "Indexando seus arquivos para a IA…"; each with "Isso pode levar alguns minutos." and an
+"Atualizar" link that reloads the list once. With nothing in progress there SHALL be no banner. The page SHALL NOT
+reload on its own.
+
+#### Scenario: After a batch
+- **WHEN** the user uploads 3 PDFs and clicks "Atualizar" from time to time
+- **THEN** the banner goes from "Processando 3 arquivos…" to "Indexando…" and then disappears

@@ -16,10 +16,11 @@ def upload_forms(request: UploadRequest, client=Depends(service.s3), agent=Depen
     return service.upload_forms(request.files, client, agent)
 
 
-# 202: the job runs on in Bedrock; GET /documents shows "syncing" until it ends.
+# Called by Dados after a batch. 202: the job starts now or after the last split; GET /documents shows "syncing" until
+# it ends.
 @router.post("/documents/sync", status_code=202)
-def start_sync(agent=Depends(service.bedrock_agent)):
-    service.start_sync(agent)
+def request_sync(client=Depends(service.s3), agent=Depends(service.bedrock_agent)):
+    service.request_sync(client, agent)
 
 
 @router.get("/documents/{name}")

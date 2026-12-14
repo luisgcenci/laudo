@@ -42,8 +42,8 @@ The `GET /documents` response SHALL also hold `used_bytes`, the total size of ev
 ### Requirement: Status of each file
 Each entry of `GET /documents` SHALL hold `status`: `processing` when the marker `split-done/<name>.done` doesn't
 exist or is older than the file, `pending` when the marker is newer than the start of the last `COMPLETE` ingestion
-job of the data source, and `ready` otherwise. The response SHALL also hold `syncing`, true while an ingestion job is `STARTING` or
-`IN_PROGRESS`.
+job of the data source, and `ready` otherwise. The response SHALL also hold `syncing`, true while an ingestion job is
+`STARTING` or `IN_PROGRESS` or `flags/sync-wanted` exists.
 
 #### Scenario: Just uploaded
 - **WHEN** a PDF was uploaded and `laudo-split` hasn't finished writing its pages
@@ -56,19 +56,6 @@ job of the data source, and `ready` otherwise. The response SHALL also hold `syn
 #### Scenario: Indexed
 - **WHEN** an ingestion job that started after its marker was written has completed
 - **THEN** its `status` is `ready`
-
-### Requirement: Start indexing
-`POST /documents/sync` SHALL start an ingestion job on the Knowledge Base's data source and answer 202. If a job is
-already running it SHALL answer 409 and start nothing. The `laudo-api` role SHALL be allowed to start and list
-ingestion jobs on that Knowledge Base.
-
-#### Scenario: Sync
-- **WHEN** a logged-in user requests `POST /documents/sync` and no job is running
-- **THEN** the response is 202 and `GET /documents` shows `syncing: true` until the job ends
-
-#### Scenario: Already running
-- **WHEN** a job is running
-- **THEN** the response is 409
 
 ### Requirement: Forms to upload a batch of PDFs
 `POST /documents/upload` with `{"files": [{"name": ..., "size": ...}, ...]}` SHALL return `{"forms": [{"name": ...,
@@ -97,3 +84,16 @@ running. An existing file with the same name SHALL be replaced by its upload.
 #### Scenario: Bigger than declared
 - **WHEN** a file posted with its form has more bytes than its `size`
 - **THEN** S3 refuses it and nothing is stored
+
+### Requirement: Sync after a batch
+`POST /documents/sync` SHALL write `flags/sync-wanted` and answer 202. If no file is `processing` it SHALL then start
+an ingestion job and delete the flag; otherwise the last split does (knowledge-base spec). The `laudo-api` role SHALL be
+allowed to write and delete `flags/*`.
+
+#### Scenario: Batch already split
+- **WHEN** no file is `processing` and the user requests `POST /documents/sync`
+- **THEN** the response is 202, a job starts and the flag is gone
+
+#### Scenario: Batch still splitting
+- **WHEN** a file is `processing` and the user requests `POST /documents/sync`
+- **THEN** the response is 202, no job starts and `GET /documents` shows `syncing: true`

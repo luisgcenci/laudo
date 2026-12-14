@@ -5,6 +5,8 @@ from urllib.parse import unquote_plus
 import boto3
 from pypdf import PdfReader
 
+from app.documents import service
+
 # Runs in its own Lambda, laudo-split (infra/lambda_split.tf), on every PDF stored in the documents bucket. Writes
 # each page's text to pages/<file>/<n>.txt with the original name and page in a .metadata.json the Knowledge Base
 # reads, so no chunk mixes two pages and citations keep their page (docs/adr/0022). Not a FastAPI route: S3 calls it
@@ -23,6 +25,9 @@ def handler(event, context):
         if "/" in name or not name.lower().endswith(".pdf"):
             continue
         split(bucket, name)
+    # Once per event, after its files are split: if they were the last of a batch still being split, start the
+    # ingestion job (docs/adr/0024).
+    service.sync_if_ready(s3, service.bedrock_agent())
 
 
 def split(bucket, name):
@@ -46,7 +51,7 @@ def split(bucket, name):
         s3.put_object(Bucket=bucket, Key=f"{key}.metadata.json", Body=json.dumps(metadata))
         written += 1
     # Pages are written one by one, so a page existing doesn't mean the split is done; this empty marker does. Its
-    # time tells GET /documents the file is ready to index (docs/adr/0023). Outside pages/, so it's never indexed;
+    # time tells GET /documents the file is ready to index (docs/adr/0024). Outside pages/, so it's never indexed;
     # .done, not .pdf, so it doesn't call this Lambda again.
     s3.put_object(Bucket=bucket, Key=f"split-done/{name}.done", Body=b"")
     # Shows in the Lambda's CloudWatch logs.

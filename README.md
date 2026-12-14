@@ -159,9 +159,9 @@ curl localhost:8000/conversations/<id> -H "Authorization: $TOKEN"
 # Delete it for good (204; 404 if it isn't yours)
 curl -X DELETE localhost:8000/conversations/<id> -H "Authorization: $TOKEN"
 # The files with their status (processing, pending, ready), used_bytes (whole bucket, pages/ included),
-# max_bytes (the 10 GB cap) and syncing (an ingestion job is running)
+# max_bytes (the 10 GB cap) and syncing (an ingestion job is running or waits for the last split)
 curl localhost:8000/documents -H "Authorization: $TOKEN"
-# Index what changed (202; 409 if a job is already running)
+# Ask to index once nothing is being split (202): writes flags/sync-wanted; the job starts now or after the last split
 curl -X POST localhost:8000/documents/sync -H "Authorization: $TOKEN"
 # Forms for a batch of PDFs, here a batch of one (400 if not .pdf/.PDF, 413 if it doesn't fit, 409 while a file is
 # still split or a job runs), then the upload with its form (S3 answers 204).
@@ -212,8 +212,9 @@ aws s3 sync dist s3://laudo-web-<account id> --profile laudo-infra
 
 **New documents**: upload them from Dados (or with `aws s3 cp`). The `laudo-split` Lambda splits each one into one
 text file per page under `pages/` within a minute (its logs: `aws logs tail /aws/lambda/laudo-split --profile
-laudo-infra`) and writes `split-done/<file>.done` when it's finished. Then click "Sincronizar com IA" on Dados, or
-index from the terminal (from `infra/`):
+laudo-infra`) and writes `split-done/<file>.done` when it's finished. Dados asks for the sync after each batch and the last
+split starts it, so there's nothing to click. A file copied with `aws s3 cp` isn't part of a batch: index it from
+the terminal (from `infra/`):
 
 ```bash
 aws s3 cp "<file>.pdf" s3://laudo-docs-<account id>/ --profile laudo-infra

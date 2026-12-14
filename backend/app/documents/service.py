@@ -6,6 +6,8 @@ import boto3
 BUCKET = os.environ["LAUDO_DOCS_BUCKET"]
 KB_ID = os.environ["LAUDO_KB_ID"]
 DATA_SOURCE_ID = os.environ["LAUDO_DATA_SOURCE_ID"]
+# Exists while a batch waits to be indexed: written by POST /documents/sync, removed when the job starts.
+FLAG = "flags/sync-wanted"
 # Storage cap for the whole bucket (originals and page copies), to keep the S3 cost known.
 MAX_BYTES = 10 * 1024**3
 
@@ -28,11 +30,13 @@ def all_objects(client):
     return [obj for page in pages for obj in page.get("Contents", [])]
 
 
-# Dad's files (the top level) with their status, the storage used, and whether an ingestion job is running.
+# Dad's files (the top level) with their status, the storage used, and whether an ingestion job is running or wanted.
 def list_documents(client, agent):
     objects = all_objects(client)
     modified = {obj["Key"]: obj["LastModified"] for obj in objects}
     syncing, synced_at = sync_state(agent)
+    # Also while a batch waits for its last split, so uploads stay blocked until the job has started.
+    syncing = syncing or FLAG in modified
     documents = [
         {"name": key, "status": status(time, modified.get(f"split-done/{key}.done"), synced_at)}
         for key, time in modified.items()
@@ -53,7 +57,9 @@ def sync_state(agent):
     )["ingestionJobSummaries"]
     syncing = any(job["status"] in ("STARTING", "IN_PROGRESS") for job in jobs)
     synced_at = next((job["startedAt"] for job in jobs if job["status"] == "COMPLETE"), None)
-    # S3 times are whole seconds: a marker from the same second as the job's start counts as after it (pending).
+    # S3 times are whole seconds, so compare at that precision. The split that ends last starts the job right after its
+    # marker, usually within the same second: same second counts as before the job (ready). No marker can be written
+    # after a job starts, since uploads are refused while it runs.
     if synced_at:
         synced_at = synced_at.replace(microsecond=0)
     return syncing, synced_at
@@ -64,22 +70,32 @@ def sync_state(agent):
 def status(uploaded, split_done, synced_at):
     if split_done is None or split_done < uploaded:
         return "processing"
-    if synced_at is None or split_done >= synced_at:
+    if synced_at is None or split_done > synced_at:
         return "pending"
     return "ready"
 
 
-# Raised when an ingestion job is already running (one per Knowledge Base); app/main.py turns it into a 409.
-class SyncRunning(Exception):
-    pass
+# After a batch's uploads (POST /documents/sync): ask for a sync, and start it now if the batch is already split.
+# The flag is written before the check, so a split that ends meanwhile sees it.
+def request_sync(client, agent):
+    client.put_object(Bucket=BUCKET, Key=FLAG, Body=b"")
+    sync_if_ready(client, agent)
 
 
-# Starts indexing whatever changed under pages/ since the last job (ingestion is incremental).
-def start_sync(agent):
+# Starts the ingestion job if a sync is wanted and no file is still being split, then clears the flag. Also called by
+# laudo-split after each marker, so the split that ends last starts it. Ingestion is incremental: the job indexes
+# whatever changed under pages/ since the last one.
+def sync_if_ready(client, agent):
+    if "Contents" not in client.list_objects_v2(Bucket=BUCKET, Prefix=FLAG):
+        return
+    if any(doc["status"] == "processing" for doc in list_documents(client, agent)["documents"]):
+        return
     try:
         agent.start_ingestion_job(knowledgeBaseId=KB_ID, dataSourceId=DATA_SOURCE_ID)
     except agent.exceptions.ConflictException:
-        raise SyncRunning()
+        # Two splits ending at the same moment both get here; the other one already started it.
+        pass
+    client.delete_object(Bucket=BUCKET, Key=FLAG)
 
 
 # Raised for a name that isn't a top-level .pdf; app/main.py turns it into a 400.

@@ -7,8 +7,9 @@ resource "aws_iam_role" "split" {
   })
 }
 
-# Read the uploaded PDFs, list, write and delete only the page copies under pages/, write the split-done/ markers,
-# plus write its own logs.
+# Read the uploaded PDFs, write and delete only the page copies under pages/, write the split-done/ markers. For the
+# sync after a batch: list the whole bucket (every file's status), delete the flag under flags/, start and list
+# ingestion jobs. Plus write its own logs.
 resource "aws_iam_role_policy" "split" {
   name = "laudo-split"
   role = aws_iam_role.split.id
@@ -21,10 +22,9 @@ resource "aws_iam_role_policy" "split" {
         Resource = "${aws_s3_bucket.documents.arn}/*"
       },
       {
-        Effect    = "Allow"
-        Action    = "s3:ListBucket"
-        Resource  = aws_s3_bucket.documents.arn
-        Condition = { StringLike = { "s3:prefix" = "pages/*" } }
+        Effect   = "Allow"
+        Action   = "s3:ListBucket"
+        Resource = aws_s3_bucket.documents.arn
       },
       {
         Effect   = "Allow"
@@ -35,6 +35,16 @@ resource "aws_iam_role_policy" "split" {
         Effect   = "Allow"
         Action   = "s3:PutObject"
         Resource = "${aws_s3_bucket.documents.arn}/split-done/*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = "s3:DeleteObject"
+        Resource = "${aws_s3_bucket.documents.arn}/flags/*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["bedrock:StartIngestionJob", "bedrock:ListIngestionJobs"]
+        Resource = aws_bedrockagent_knowledge_base.laudo.arn
       },
       {
         Effect   = "Allow"
@@ -56,6 +66,14 @@ resource "aws_lambda_function" "split" {
   source_code_hash = data.archive_file.api.output_base64sha256
   memory_size      = 1024
   timeout          = 300
+  # documents/service.py reads these when split.py imports it (for sync_if_ready).
+  environment {
+    variables = {
+      LAUDO_DOCS_BUCKET    = aws_s3_bucket.documents.bucket
+      LAUDO_KB_ID          = aws_bedrockagent_knowledge_base.laudo.id
+      LAUDO_DATA_SOURCE_ID = aws_bedrockagent_data_source.docs.data_source_id
+    }
+  }
 }
 
 # Lets S3 (only for the documents bucket, in this account) call laudo-split.

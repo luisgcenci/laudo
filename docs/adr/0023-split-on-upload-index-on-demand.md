@@ -1,7 +1,7 @@
 # 0023. Split on upload, index on demand
 
 - Date: 2026-12-14
-- Status: accepted
+- Status: superseded by 0024
 
 ## Context
 

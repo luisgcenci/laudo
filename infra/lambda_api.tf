@@ -7,8 +7,9 @@ resource "aws_iam_role" "api" {
   })
 }
 
-# Same Bedrock permissions as laudo-eval, starting and listing ingestion jobs (the sync button), listing, reading and
-# adding (not deleting) files in the documents bucket, saving and reading conversations, plus writing its own logs.
+# Same Bedrock permissions as laudo-eval, starting and listing ingestion jobs (the sync after a batch), listing,
+# reading and adding (not deleting) files in the documents bucket, deleting the sync flag under flags/, saving and
+# reading conversations, plus writing its own logs.
 resource "aws_iam_role_policy" "api" {
   name = "laudo-api"
   role = aws_iam_role.api.id
@@ -50,6 +51,11 @@ resource "aws_iam_role_policy" "api" {
         Effect   = "Allow"
         Action   = "s3:PutObject"
         Resource = "${aws_s3_bucket.documents.arn}/*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = "s3:DeleteObject"
+        Resource = "${aws_s3_bucket.documents.arn}/flags/*"
       },
       {
         Effect   = "Allow"
