@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { fetchAuthSession } from 'aws-amplify/auth'
-import { Button, FileButton, Group, Loader, Modal, Progress, SegmentedControl, Stack, Text, Title } from '@mantine/core'
+import { Alert, Button, FileButton, Group, Loader, Modal, Progress, SegmentedControl, Stack, Text, Title, Tooltip } from '@mantine/core'
 import { IconFile, IconFileTypePdf, IconRefresh, IconSparkles, IconUpload } from '@tabler/icons-react'
 import DocumentViewer, { documentUrl } from './DocumentViewer'
 
@@ -26,8 +26,8 @@ export default function Dados() {
   const [storage, setStorage] = useState<Storage | null>(null)
   // True while an ingestion job runs in Bedrock, as of the last load.
   const [syncing, setSyncing] = useState(false)
-  // Which files the grid shows: all, or only those with one status.
-  const [filter, setFilter] = useState<'all' | Status>('all')
+  // Which files the grid shows: all, or only those not ready yet with one status.
+  const [filter, setFilter] = useState<'all' | 'processing' | 'pending'>('all')
 
   // Same token as /ask; Amplify refreshes it first if it has expired.
   async function idToken() {
@@ -49,14 +49,16 @@ export default function Dados() {
     load()
   }, [])
 
-  // Starts an ingestion job (POST /documents/sync). A 409 means one is already running: the reload shows it.
+  // Starts an ingestion job (POST /documents/sync). On 202 it shows "Indexando…" right away, without another load.
+  // A 409 means one is already running: the reload shows it.
   async function sync() {
     setError(null)
     const response = await fetch(`${import.meta.env.VITE_DOCUMENTS_URL}/sync`, {
       method: 'POST',
       headers: { Authorization: await idToken() },
     })
-    if (!response.ok && response.status !== 409) setError('Não foi possível sincronizar.')
+    if (response.ok) return setSyncing(true)
+    if (response.status !== 409) setError('Não foi possível sincronizar.')
     await load()
   }
 
@@ -114,6 +116,10 @@ export default function Dados() {
 
   const { used_bytes, max_bytes } = storage
   const count = (status: Status) => documents.filter((doc) => doc.status === status).length
+  // Why "Sincronizar com IA" is disabled, shown on hover; null when it's enabled.
+  const syncBlocked = syncing
+    ? 'Indexação em andamento'
+    : !documents.some((doc) => doc.status === 'pending') ? 'Nenhum arquivo aguardando sincronização' : null
   const shown = filter === 'all' ? documents : documents.filter((doc) => doc.status === filter)
 
   return (
@@ -125,16 +131,21 @@ export default function Dados() {
           <Button size="sm" variant="subtle" leftSection={<IconRefresh size={16} />} onClick={load}>
             Atualizar
           </Button>
-          {/* Only useful when a file waits to be indexed and no job is running already. */}
-          <Button
-            size="sm"
-            variant="light"
-            leftSection={syncing ? <Loader size={14} /> : <IconSparkles size={16} />}
-            disabled={syncing || !documents.some((doc) => doc.status === 'pending')}
-            onClick={sync}
-          >
-            {syncing ? 'Indexando…' : 'Sincronizar com IA'}
-          </Button>
+          {/* Only useful when a file waits to be indexed and no job is running already. A disabled button gets no
+              mouse events, so the tooltip sits on a wrapper. */}
+          <Tooltip label={syncBlocked} disabled={!syncBlocked}>
+            <div>
+              <Button
+                size="sm"
+                variant="light"
+                leftSection={syncing ? <Loader size={14} /> : <IconSparkles size={16} />}
+                disabled={syncBlocked !== null}
+                onClick={sync}
+              >
+                {syncing ? 'Indexando…' : 'Sincronizar com IA'}
+              </Button>
+            </div>
+          </Tooltip>
           <FileButton onChange={pick} accept="application/pdf" resetRef={resetPicker}>
             {(props) => (
               <Button {...props} size="sm" variant="light" leftSection={<IconUpload size={16} />} loading={uploading}>
@@ -155,18 +166,24 @@ export default function Dados() {
         {error && <Text size="sm" c="red">{error}</Text>}
       </Stack>
 
+      {/* The job runs in Bedrock for minutes and the page doesn't reload on its own, so say what's going on. */}
+      {syncing && (
+        <Alert mx="md" mt="md" color="blue" icon={<Loader size={16} />}>
+          Indexando seus arquivos para a IA. Isso pode levar alguns minutos. Clique em Atualizar para ver o progresso.
+        </Alert>
+      )}
+
       {/* How many files are in each status; picking one shows only those, so 3 processing among 400 are easy to find. */}
       <SegmentedControl
         mx="md"
         mt="md"
         size="xs"
         value={filter}
-        onChange={(value) => setFilter(value as 'all' | Status)}
+        onChange={(value) => setFilter(value as 'all' | 'processing' | 'pending')}
         data={[
           { value: 'all', label: `Todos ${documents.length}` },
           { value: 'processing', label: `Processando ${count('processing')}` },
           { value: 'pending', label: `Aguardando ${count('pending')}` },
-          { value: 'ready', label: `Prontos ${count('ready')}` },
         ]}
       />
 

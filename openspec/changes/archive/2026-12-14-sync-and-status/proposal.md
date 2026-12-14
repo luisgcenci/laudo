@@ -28,8 +28,8 @@ upload flow chosen on 2026-12-07 (split on upload, index on demand), with its AD
   `infra/lambda_api.tf`: `bedrock:StartIngestionJob` and `bedrock:ListIngestionJobs` on the Knowledge Base; same two
   for the `laudo-eval` permission set (run by the user).
 - `Dados.tsx` (built for ~400 files, no automatic reloads, because each load lists the whole bucket):
-  - a filter above the files (Mantine `SegmentedControl`) with counts: "Todos 400 · Processando 3 · Aguardando 12 ·
-    Prontos 385"; picking one shows only those files;
+  - a filter above the files (Mantine `SegmentedControl`) with counts: "Todos 400 · Processando 3 · Aguardando 12"; picking one
+    shows only those files;
   - under each file name a small label only when it isn't ready: "Processando…" (grey) or "Aguardando sincronização"
     (yellow); ready files show nothing extra;
   - an "Atualizar" button in the header that reloads the list and statuses once; the page never reloads on its own;
@@ -41,6 +41,15 @@ upload flow chosen on 2026-12-07 (split on upload, index on demand), with its AD
 ## Out of scope
 
 - Failure states: a split that fails stays "Processando…" (its error is in `laudo-split`'s logs); a PDF with no text
-  at all (scanned) gets a marker and no pages, so it shows "Pronto" with nothing to find; a failed ingestion job only
-  shows as not "Pronto" (its reason is in the console).
+  at all (scanned) gets a marker and no pages, so it shows as ready with nothing to find; a failed ingestion job only
+  leaves files "Aguardando" (its reason is in the console).
 - Syncing automatically (on a schedule or after uploads), several files at once, deleting files.
+
+## Outcome
+
+Emulator run with a fake Bedrock: processing → pending → 202 and syncing → 409 → ready → processing after a replace.
+Revised during the work: the 5-second polling was dropped (each load lists the whole bucket, and a failed split would
+poll forever) for an "Atualizar" button; a filter with counts (Todos, Processando, Aguardando) and labels only on files
+not ready, to scale to ~400 files; an "Indexando" notice and a tooltip on the disabled sync button. The first deploy
+crashed Dados because the API still ran the old code (no `status`); a rebuild and apply fixed it. The user deployed
+and tested the full flow.
